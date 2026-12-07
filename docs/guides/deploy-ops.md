@@ -488,6 +488,14 @@ sull'ambiente `production`. Si conferma con `pnpm smoke:prod` contro l'apice.
 `dependabot/**`, e non serve nessuna PR. Gli host di preview sono in noindex per la regola di
 `vercel.json`; si conferma con `curl -sI https://<preview>.vercel.app/ | grep -i x-robots-tag`.
 
+**Tenere in ordine i branch delle preview** — ogni deploy di preview ha un branch Neon suo, migrato
+dal build (`ARCHITECTURE.md` § Il livello dati), e i branch non seguono git: Neon cancella quello di
+una preview quando sparisce l'ultimo deployment Vercel del suo branch git, non quando si cancella il
+branch. Il piano Free di Neon ha un tetto di 10 branch per progetto, produzione, `test`, `dev` e i
+branch delle corse della CI compresi, quindi nelle impostazioni del progetto Vercel la conservazione
+dei deployment Pre-Production si tiene corta, e a tetto pieno si cancellano dalla console di Neon i
+branch `preview/…` delle PR già chiuse.
+
 **Mettere online un sito in prova** — un progetto può andare in produzione prima del suo dominio,
 sull'indirizzo `*.vercel.app` del progetto. Su Vercel si impostano `SITE_URL` con quell'indirizzo,
 per Production e anche per Preview, e `STAGING_EMAIL_RECIPIENTS` con gli indirizzi o i domini di chi

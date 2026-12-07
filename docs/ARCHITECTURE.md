@@ -110,7 +110,7 @@ docs/          # i documenti tecnici del progetto: ROADMAP (milestone, sotto-tas
                #   questo file. Brief, decisioni, stima e verbali stanno nel sistema di lavoro,
                #   fuori dal repo; i blueprint delle milestone li porta il plugin `metodo`
   guides/      # riferimenti di pattern per dominio, consultati dagli agenti verticali (sotto)
-scripts/       # bootstrap-github, vercel-ignore-build — mai importati da src/
+scripts/       # bootstrap-github, vercel-ignore-build, vercel-build — mai importati da src/
 .claude/       # settings.json, i comandi permessi e vietati; agenti, skill e hook
                #   arrivano dal plugin `metodo`
 ```
@@ -131,7 +131,7 @@ copie che divergono.
 | Meta tag, JSON-LD, sitemap e robots, OG | `src/lib/seo/**`, `src/components/head/**` | `seo-agent` | `seo.md` |
 | Form, Astro Action, email | `src/actions/**`, `src/emails/**`, `src/lib/emails/**`, `src/lib/forms/**`, `src/lib/vendor/**` | `forms-agent` | `forms-email.md` |
 | Prerender e SSR, immagini, animazioni, bundle | `astro.config.mjs`, `src/lib/motion/**`, `prerender` | `perf-rendering-agent` | `rendering-performance.md` |
-| Vercel, variabili d'ambiente, deploy, consenso, CSP | `vercel.json`, `scripts/vercel-ignore-build.sh`, `src/middleware.ts`, `src/lib/csp/**`, `src/lib/consent/**`, `src/lib/analytics/**`, `src/lib/legal/**` | `ops-agent` | `deploy-ops.md` |
+| Vercel, variabili d'ambiente, deploy, consenso, CSP | `vercel.json`, `scripts/vercel-ignore-build.sh`, `scripts/vercel-build.sh`, `src/middleware.ts`, `src/lib/csp/**`, `src/lib/consent/**`, `src/lib/analytics/**`, `src/lib/legal/**` | `ops-agent` | `deploy-ops.md` |
 | Livello dati, schema e migrazioni, autenticazione | `src/lib/db/**`, `drizzle/**`, `drizzle.config.ts`, `src/lib/auth/**`, `src/pages/api/auth/**` | `general-purpose` | — |
 | Nessuno dei precedenti | refactor generico, tooling | `general-purpose` | — |
 
@@ -310,7 +310,14 @@ pooling.
   branch vuoto `test`, che `ci.yml` crea prima dell'action e cancella alla fine; al deploy le
   applica `actions/deploy` alla produzione, con il segreto `PRODUCTION_DATABASE_URL`
   dell'environment `production`, prima della build. Le PR da fork e di Dependabot non ricevono
-  `NEON_API_KEY`: il branch non nasce, e i test d'integrazione si saltano.
+  `NEON_API_KEY`: il branch non nasce, e i test d'integrazione si saltano. Ogni deploy di preview
+  ha un branch suo, figlio del branch di produzione, che l'integrazione di Neon su Vercel crea e
+  passa al deploy con `DATABASE_URL` e `DATABASE_URL_UNPOOLED`: lo migra `scripts/vercel-build.sh`,
+  lanciato dall'Override del Build Command, prima di `astro build` e solo con `VERCEL_ENV=preview`,
+  perché lo stesso Override arriva a `vercel build --prod` del deploy, dove la produzione è già
+  migrata. Così ogni migrazione si prova sui dati della produzione prima della release, e quei dati,
+  personali compresi, arrivano a ogni preview: prima che la produzione ne porti, le preview restano
+  dietro la Deployment Protection di Vercel.
 - **Lo schema non torna indietro.** Un rollback promuove un deployment vecchio, ma le migrazioni
   applicate restano: ogni migrazione deve reggere il codice già in produzione, e una colonna si
   toglie solo quando nessun deployment che si potrebbe promuovere la legge più. È la regola
