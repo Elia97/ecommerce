@@ -12,7 +12,8 @@
 - **Politica di scansione**: `src/lib/seo/crawl-policy.ts`, con le sue due liste in `crawl-paths.ts`, è la fonte unica di verità su cosa resta fuori dalla ricerca, letta dal filtro della sitemap, da `robots.txt`, dalla head (il meta `noindex` e gli hreflang) e dal middleware. Vedi `docs/guides/seo.md` § Sitemap e robots.
 - **Consenso e analytics**: spenti se non configurati — senza **entrambi** un id di container GTM e un id di sito iubenda il layout non rende nessun CMP, nessun tag e nessun cookie. Accenderli non richiede nessuna modifica alla CSP: gli host di GTM, GA4 e iubenda stanno già in `src/lib/csp/directives.ts`. Un tag che il cliente aggiunge dopo, dal pannello GTM, può invece caricare host che lì non ci sono: la tabella tag → host sta nella guida. Vedi `docs/guides/deploy-ops.md` § Tracciamento e Consent Mode v2.
 - **Regione delle funzioni**: `fra1` (`vercel.json`). Lasciata vuota, Vercel usa `iad1` e ogni rotta SSR e ogni azione attraversano l'Atlantico due volte.
-- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; lo strato ecommerce — dati, utenti, catalogo, ordini e back-office — non c'è ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce c'è il livello dati, mentre utenti, catalogo, ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Database**: Postgres su [Neon](https://neon.tech), con `drizzle-orm` sul driver `neon-http` e le migrazioni di `drizzle-kit`. `drizzle-orm` fra le dipendenze accende `features.database` di officina, e con lei le verifiche di `doctor` sugli script `db:*`, su `drizzle.config.ts`, sui workflow e su `DATABASE_URL` in `env.schema`. Vedi § Il livello dati.
 
 ## Il rapporto con vetrina
 
@@ -72,6 +73,7 @@ src/
     legal/     #   documenti legali ospitati (iubenda)                   machinery
     content/   #   lettori di sezioni e voci consapevoli della lingua    machinery
     vendor/    #   client di terze parti (brevo)                         machinery
+    db/        #   client Neon e schema Drizzle                          machinery
     schemas/   #   schemi delle content collection                       seed
     site.ts    #   identità del sito, fonte unica                        config
     site-url.ts #  SITE_URL, il ripiego e il sito in prova               machinery
@@ -96,6 +98,8 @@ test/          # infrastruttura di test, mai inclusa nel bundle          machine
   pages/       # i test delle rotte di src/pages/, dove Astro li costruirebbe come pagine
   fixtures/    # pagine .astro di prova, che i test rendono con la Container API
   container.ts # helper della Container API per rendere i componenti .astro
+  integration/ # i test sul branch Neon della corsa, saltati senza TEST_DATABASE_URL
+drizzle/       # le migrazioni, scritte da `pnpm db:generate`                machinery
 public/        # asset statici serviti così come sono (favicon, icone del manifest, og-default.png segnaposto)
 docs/          # i documenti tecnici del progetto: ROADMAP (milestone, sotto-task, giornate) e
                #   questo file. Brief, decisioni, stima e verbali stanno nel sistema di lavoro,
@@ -123,6 +127,7 @@ copie che divergono.
 | Form, Astro Action, email | `src/actions/**`, `src/emails/**`, `src/lib/emails/**`, `src/lib/forms/**`, `src/lib/vendor/**` | `forms-agent` | `forms-email.md` |
 | Prerender e SSR, immagini, animazioni, bundle | `astro.config.mjs`, `src/lib/motion/**`, `prerender` | `perf-rendering-agent` | `rendering-performance.md` |
 | Vercel, variabili d'ambiente, deploy, consenso, CSP | `vercel.json`, `scripts/vercel-ignore-build.sh`, `src/middleware.ts`, `src/lib/csp/**`, `src/lib/consent/**`, `src/lib/analytics/**`, `src/lib/legal/**` | `ops-agent` | `deploy-ops.md` |
+| Livello dati, schema e migrazioni | `src/lib/db/**`, `drizzle/**`, `drizzle.config.ts` | `general-purpose` | — |
 | Nessuno dei precedenti | refactor generico, tooling | `general-purpose` | — |
 
 La regola per un dominio nuovo: **la machinery va nella cartella del suo dominio; la configurazione
@@ -248,3 +253,34 @@ già noti, incontrati in produzione e da non riscoprire:
 Le milestone si seminano come issue GitHub (`/metodo:milestone`) e si implementano una issue alla volta
 (`/metodo:pr <numero-issue>`) grazie agli agenti verticali del plugin `metodo` — vedi la sezione «Pianificazione e
 agenti verticali» di `metodo.md`, nel plugin.
+
+## Il livello dati
+
+`getDb()` di `src/lib/db/client.ts` apre il client alla prima chiamata, con `DATABASE_URL`, l'indirizzo
+con pooling, e senza quella si ferma invece di restituire un client rotto. Lo schema sta in
+`src/lib/db/schema/`, un file per area, riuniti in `schema` da `index.ts`; nel template è vuoto, e
+le tabelle arrivano con le funzionalità che le chiedono, a cominciare da quelle dell'autenticazione.
+
+Le migrazioni stanno in `drizzle/`, scritte da `pnpm db:generate`, e le applica `pnpm db:migrate`
+con l'indirizzo diretto, `DATABASE_URL_UNPOOLED`, che `drizzle.config.ts` preferisce a quello con
+pooling.
+
+- **Dove girano.** In CI le applica `actions/ci` di officina al branch Neon della corsa, figlio del
+  branch vuoto `test`, che `ci.yml` crea prima dell'action e cancella alla fine; al deploy le
+  applica `actions/deploy` alla produzione, con il segreto `PRODUCTION_DATABASE_URL`
+  dell'environment `production`, prima della build. Le PR da fork e di Dependabot non ricevono
+  `NEON_API_KEY`: il branch non nasce, e i test d'integrazione si saltano.
+- **Lo schema non torna indietro.** Un rollback promuove un deployment vecchio, ma le migrazioni
+  applicate restano: ogni migrazione deve reggere il codice già in produzione, e una colonna si
+  toglie solo quando nessun deployment che si potrebbe promuovere la legge più. È la regola
+  «Migrazioni compatibili con la produzione» del README di officina.
+- **Un tempo massimo.** Ogni migrazione comincia con `SET LOCAL lock_timeout`, che
+  `pnpm db:generate` non scrive e che `src/lib/db/schema/index.test.ts` pretende: una migrazione che
+  aspetta un lock ferma, finché non lo ottiene, le query di produzione su quella tabella. Il job di
+  deploy ha il suo `timeout-minutes`.
+
+Le prove stanno su tre livelli, e nessuno sostituisce gli altri: `src/lib/db/client.test.ts` con il
+driver finto, `src/lib/db/schema/index.test.ts` sulla forma dello schema e delle migrazioni, senza
+database, e `test/integration/` contro il branch della corsa, con l'indirizzo in
+`TEST_DATABASE_URL`. `pnpm test:integration` lancia solo questi ultimi, ed è lo script che il
+percorso del gate di officina pretende per saltare in CI la suite intera.

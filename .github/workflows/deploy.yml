@@ -47,6 +47,7 @@ jobs:
     needs: check-vercel-secrets
     if: ${{ needs.check-vercel-secrets.outputs.configured == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: production
       url: ${{ steps.deploy.outputs.url }}
@@ -60,3 +61,5 @@ jobs:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          migrate: db:migrate
+          database-url: ${{ secrets.PRODUCTION_DATABASE_URL }}
