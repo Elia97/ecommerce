@@ -1,0 +1,62 @@
+---
+import Heading from '@/components/ui/heading.astro'
+
+import type { OrderDetail } from '@/lib/db/orders'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { formatOrderAmount } from './order-display'
+import Table from './table.astro'
+import TableCell from './table-cell.astro'
+import TableHead from './table-head.astro'
+
+interface Props {
+  order: OrderDetail
+}
+
+const { order } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const money = (cents: number) => formatOrderAmount(cents, order.currency)
+const amounts = [
+  { label: t('admin.orders.goods'), cents: order.goodsCents },
+  { label: t('admin.orders.shippingCost'), cents: order.shippingCents },
+  { label: t('admin.orders.total'), cents: order.totalCents },
+]
+---
+
+<section data-order-lines class="flex flex-col gap-3 text-sm">
+  <Heading as="h2" size="h4">{t('admin.orders.lines')}</Heading>
+  <Table label={t('admin.orders.lines')}>
+    <thead>
+      <tr>
+        <TableHead label={t('admin.orders.sku')} />
+        <TableHead label={t('admin.orders.product')} />
+        <TableHead label={t('admin.orders.quantity')} class="text-end" />
+        <TableHead label={t('admin.orders.unitPrice')} class="text-end" />
+      </tr>
+    </thead>
+    <tbody>
+      {
+        order.lines.map((line) => (
+          <tr>
+            <TableCell>{line.sku}</TableCell>
+            <TableCell>{line.name}</TableCell>
+            <TableCell class="text-end tabular-nums">{line.quantity}</TableCell>
+            <TableCell class="text-end tabular-nums">{money(line.unitCents)}</TableCell>
+          </tr>
+        ))
+      }
+    </tbody>
+  </Table>
+  <dl data-order-amounts class="flex flex-col gap-1">
+    {
+      amounts.map(({ label, cents }) => (
+        <div class="flex flex-wrap gap-2">
+          <dt class="type-label">{label}</dt>
+          <dd class="tabular-nums">{money(cents)}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>

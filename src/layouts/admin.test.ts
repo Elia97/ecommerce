@@ -42,12 +42,16 @@ describe('il layout del pannello', () => {
       '/admin/prodotti',
       '/admin/categorie',
       '/admin/listini',
+      '/admin/ordini',
+      '/admin/corrieri',
     ])
-    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['true', null, null])
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['true', null, null, null, null])
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       dictionary['admin.products.title'],
       dictionary['admin.categories.title'],
       dictionary['admin.priceLists.title'],
+      dictionary['admin.orders.title'],
+      dictionary['admin.carriers.title'],
     ])
     expect(links.every((link) => link.querySelector('svg')?.getAttribute('aria-hidden') === 'true')).toBe(true)
   })

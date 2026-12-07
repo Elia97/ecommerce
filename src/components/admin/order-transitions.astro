@@ -1,0 +1,41 @@
+---
+import Heading from '@/components/ui/heading.astro'
+
+import type { TransitionRecord } from '@/lib/db/order-transitions'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { formatOrderDate, ORDER_STATUS_LABELS } from './order-display'
+
+interface Props {
+  transitions: readonly TransitionRecord[]
+}
+
+const { transitions } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const actor = ({ actorName, actorEmail }: TransitionRecord) =>
+  actorName === null ? t('admin.orders.actorUnknown') : `${actorName} (${actorEmail})`
+---
+
+<section class="flex flex-col gap-3">
+  <Heading as="h2" size="h4">{t('admin.orders.history')}</Heading>
+  {
+    transitions.length === 0 ? (
+      <p class="text-muted-foreground text-sm">{t('admin.orders.noHistory')}</p>
+    ) : (
+      <ol class="flex flex-col gap-2 text-sm">
+        {transitions.map((transition) => (
+          <li>
+            <span class="font-medium">
+              {ORDER_STATUS_LABELS[transition.fromStatus]} → {ORDER_STATUS_LABELS[transition.toStatus]}
+            </span>{' '}
+            <span class="text-muted-foreground">
+              · <time datetime={transition.createdAt}>{formatOrderDate(transition.createdAt)}</time> · {actor(transition)}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+</section>

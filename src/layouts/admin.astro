@@ -1,12 +1,18 @@
 ---
-import { LayoutGrid, List, LogOut, Tag } from '@lucide/astro'
+import { LayoutGrid, List, LogOut, Package, Tag, Truck } from '@lucide/astro'
 
 import SkipLink from '@/components/layout/skip-link.astro'
 import Button from '@/components/ui/button.astro'
 
 import DocumentLayout from '@/layouts/document.astro'
 
-import { ADMIN_CATEGORIES_PATH, ADMIN_PRICE_LISTS_PATH, ADMIN_PRODUCTS_PATH } from '@/lib/admin/paths'
+import {
+  ADMIN_CARRIERS_PATH,
+  ADMIN_CATEGORIES_PATH,
+  ADMIN_ORDERS_PATH,
+  ADMIN_PRICE_LISTS_PATH,
+  ADMIN_PRODUCTS_PATH,
+} from '@/lib/admin/paths'
 import type { SessionUser } from '@/lib/auth/guard'
 import { SITE } from '@/lib/site'
 
@@ -25,6 +31,8 @@ const sections = [
   { href: ADMIN_PRODUCTS_PATH, label: t('admin.products.title'), icon: Tag },
   { href: ADMIN_CATEGORIES_PATH, label: t('admin.categories.title'), icon: LayoutGrid },
   { href: ADMIN_PRICE_LISTS_PATH, label: t('admin.priceLists.title'), icon: List },
+  { href: ADMIN_ORDERS_PATH, label: t('admin.orders.title'), icon: Package },
+  { href: ADMIN_CARRIERS_PATH, label: t('admin.carriers.title'), icon: Truck },
 ]
 ---
 

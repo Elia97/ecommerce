@@ -1,0 +1,48 @@
+---
+import { ExternalLink } from '@lucide/astro'
+
+import type { OrderSummary } from '@/lib/db/orders'
+import { trackingLink } from '@/lib/shipping/tracking'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+interface Props {
+  order: OrderSummary
+}
+
+const { order } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const code = order.trackingCode
+const link = code === null ? null : trackingLink(order.carrierTrackingUrl, code)
+---
+
+{
+  code !== null && (
+    <dl data-order-tracking class="flex flex-col gap-1 text-sm">
+      <div class="flex flex-wrap gap-2">
+        <dt class="type-label">{t('admin.orders.carrier')}</dt>
+        <dd>{order.carrierName}</dd>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <dt class="type-label">{t('admin.orders.tracking')}</dt>
+        <dd>
+          {link ? (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="focus-ring inline-flex items-center gap-1 font-medium underline"
+            >
+              {code}
+              <span class="sr-only">{` ${t('admin.orders.newTab')}`}</span>
+              <ExternalLink aria-hidden="true" class="size-4" stroke-width={1} />
+            </a>
+          ) : (
+            code
+          )}
+        </dd>
+      </div>
+    </dl>
+  )
+}

@@ -1,0 +1,48 @@
+---
+import Heading from '@/components/ui/heading.astro'
+
+import type { OrderDetail } from '@/lib/db/orders'
+
+import { admin } from '@/i18n/admin'
+import { localeName } from '@/i18n/locales'
+import { useTranslations } from '@/i18n/translate'
+
+import OrderAddressBlock from './order-address.astro'
+
+interface Props {
+  order: OrderDetail
+}
+
+const { order } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<section data-order-customer class="flex flex-col gap-3 text-sm">
+  <Heading as="h2" size="h4">{t('admin.orders.customer')}</Heading>
+  <dl class="flex flex-col gap-1">
+    <div class="flex flex-wrap gap-2">
+      <dt class="type-label">{t('admin.orders.email')}</dt>
+      <dd><a href={`mailto:${order.email}`} class="focus-ring underline">{order.email}</a></dd>
+    </div>
+    {
+      order.phone !== null && (
+        <div class="flex flex-wrap gap-2">
+          <dt class="type-label">{t('admin.orders.phone')}</dt>
+          <dd>
+            <a href={`tel:${order.phone}`} class="focus-ring underline">
+              {order.phone}
+            </a>
+          </dd>
+        </div>
+      )
+    }
+    <div class="flex flex-wrap gap-2">
+      <dt class="type-label">{t('admin.orders.language')}</dt>
+      <dd lang={order.locale}>{localeName(order.locale)}</dd>
+    </div>
+  </dl>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <OrderAddressBlock title={t('admin.orders.shipTo')} address={order.shipTo} />
+    <OrderAddressBlock title={t('admin.orders.billTo')} address={order.billTo} fallback={t('admin.orders.billSame')} />
+  </div>
+</section>

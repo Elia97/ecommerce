@@ -1,0 +1,43 @@
+---
+import CarrierForm from '@/components/admin/carrier-form.astro'
+import PageHeader from '@/components/admin/page-header.astro'
+import { Alert } from '@/components/ui/alert'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { listCarriers } from '@/lib/db/carriers'
+import { getDb } from '@/lib/db/client'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+
+const carriers = await listCarriers(getDb())
+const saved = Astro.url.searchParams.has('salvato')
+const conflict = Astro.url.searchParams.has('conflitto')
+---
+
+<AdminLayout title={t('admin.carriers.title')} {user}>
+  <div class="flex max-w-3xl flex-col gap-8">
+    <PageHeader title={t('admin.carriers.title')}>
+      <p slot="subtitle">{t('admin.carriers.intro')}</p>
+    </PageHeader>
+
+    {saved && <Alert variant="success">{t('admin.saved')}</Alert>}
+
+    {conflict && <Alert variant="destructive">{t('admin.carriers.conflict')}</Alert>}
+
+    {
+      carriers.length === 0 ? (
+        <Alert variant="muted">{t('admin.carriers.empty')}</Alert>
+      ) : (
+        carriers.map((carrier) => <CarrierForm {carrier} />)
+      )
+    }
+
+    <CarrierForm />
+  </div>
+</AdminLayout>
