@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796666147872,
-      "tag": "0000_auth",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796669520025,
-      "tag": "0001_catalog",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796676113481,
-      "tag": "0002_orders",
+      "when": 1796681311206,
+      "tag": "0000_base",
       "breakpoints": true
     }
   ]
