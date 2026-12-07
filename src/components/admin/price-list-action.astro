@@ -1,0 +1,20 @@
+---
+import Button from '@/components/ui/button.astro'
+
+interface Props {
+  marker: 'data-default-price-list-form' | 'data-delete-price-list-form'
+  priceListId: string
+  label: string
+  failed: string
+  describedBy: string
+  variant?: 'outline' | 'destructive'
+}
+
+const { marker, priceListId, label, failed, describedBy, variant = 'outline' } = Astro.props
+---
+
+<form {...{ [marker]: true }} data-price-list-id={priceListId} class="flex flex-col gap-2">
+  <p data-form-feedback data-i18n-failed={failed} role="alert" class="font-medium text-destructive text-sm empty:sr-only">
+  </p>
+  <Button type="submit" variant={variant} class="self-start" aria-describedby={describedBy}>{label}</Button>
+</form>

@@ -1,0 +1,98 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import Input from '@/components/ui/input.astro'
+
+import type { MeasurementEntry } from '@/lib/admin/catalog-rows'
+import { MEASUREMENT_KINDS, type MeasurementKind } from '@/lib/db/measurement-kinds'
+import type { AxisRow } from '@/lib/db/palette'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { CENTIMETRES_PATTERN, formatCentimetres } from './measurement-model'
+import Table from './table.astro'
+import TableCell from './table-cell.astro'
+import TableHead from './table-head.astro'
+
+interface Props {
+  productId: string
+  sizes: AxisRow[]
+  measurements: MeasurementEntry[]
+}
+
+const { productId, sizes, measurements } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const rows = [{ id: '', code: t('admin.measurements.noSize') }, ...sizes]
+
+const kindName = (kind: MeasurementKind) => t(`admin.measurements.kind.${kind}`)
+
+function cellValue(sizeId: string, kind: MeasurementKind): string {
+  const found = measurements.find((entry) => (entry.sizeId ?? '') === sizeId && entry.kind === kind)
+  return found ? formatCentimetres(found.valueMm) : ''
+}
+
+function cellLabel(kind: MeasurementKind, size: string): string {
+  return t('admin.measurements.cell')
+    .replace('{kind}', () => kindName(kind))
+    .replace('{size}', () => size)
+}
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle as="h2" class="text-lg">{t('admin.measurements.title')}</CardTitle>
+    <CardDescription as="p">{t('admin.measurements.description')}</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <form data-measurements-form data-product-id={productId} class="flex flex-col gap-4">
+      <Table>
+        <thead>
+          <tr>
+            <TableHead label={t('admin.measurements.size')} />
+            {MEASUREMENT_KINDS.map((kind) => <TableHead label={kindName(kind)} />)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((row) => (
+              <tr>
+                <TableHead scope="row" value={row.code} />
+                {MEASUREMENT_KINDS.map((kind) => (
+                  <TableCell>
+                    <Input
+                      type="text"
+                      inputmode="decimal"
+                      pattern={CENTIMETRES_PATTERN}
+                      class="h-8 min-w-20 px-2 text-xs"
+                      data-measurement-size={row.id}
+                      data-measurement-kind={kind}
+                      value={cellValue(row.id, kind)}
+                      aria-label={cellLabel(kind, row.code)}
+                    />
+                  </TableCell>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table>
+
+      <p
+        data-form-feedback
+        data-i18n-failed={t('admin.form.saveFailed')}
+        role="alert"
+        class="font-medium text-destructive text-sm empty:sr-only"
+      ></p>
+      <Button type="submit" class="self-start">{t('admin.measurements.submit')}</Button>
+    </form>
+  </CardContent>
+</Card>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createMeasurementsFormBinding } from './measurement-behavior'
+
+  createMeasurementsFormBinding(actions.admin.saveProductMeasurements)()
+</script>

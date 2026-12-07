@@ -1,0 +1,23 @@
+---
+import Select from '@/components/ui/select.astro'
+
+import RowActions from './row-actions.astro'
+import type { Choice } from './row-list'
+
+interface Props {
+  choices: readonly Choice[]
+  label: string
+  placeholder: string
+  selected?: string | undefined
+}
+
+const { choices, label, placeholder, selected = '' } = Astro.props
+const options = choices.map((choice) => ({ value: choice.id, label: `${choice.code} — ${choice.name}` }))
+---
+
+<div data-relation-row class="flex flex-wrap items-center gap-2">
+  <div class="min-w-48 flex-1">
+    <Select data-choice aria-label={label} options={options} placeholder={placeholder} value={selected} />
+  </div>
+  <RowActions />
+</div>

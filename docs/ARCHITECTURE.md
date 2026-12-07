@@ -12,7 +12,7 @@
 - **Politica di scansione**: `src/lib/seo/crawl-policy.ts`, con le sue due liste in `crawl-paths.ts`, è la fonte unica di verità su cosa resta fuori dalla ricerca, letta dal filtro della sitemap, da `robots.txt`, dalla head (il meta `noindex` e gli hreflang) e dal middleware. Vedi `docs/guides/seo.md` § Sitemap e robots.
 - **Consenso e analytics**: spenti se non configurati — senza **entrambi** un id di container GTM e un id di sito iubenda il layout non rende nessun CMP, nessun tag e nessun cookie. Accenderli non richiede nessuna modifica alla CSP: gli host di GTM, GA4 e iubenda stanno già in `src/lib/csp/directives.ts`. Un tag che il cliente aggiunge dopo, dal pannello GTM, può invece caricare host che lì non ci sono: la tabella tag → host sta nella guida. Vedi `docs/guides/deploy-ops.md` § Tracciamento e Consent Mode v2.
 - **Regione delle funzioni**: `fra1` (`vercel.json`). Lasciata vuota, Vercel usa `iad1` e ogni rotta SSR e ogni azione attraversano l'Atlantico due volte.
-- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati con il catalogo, l'autenticazione con i ruoli e le pagine di accesso, mentre ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati con il catalogo, l'autenticazione con i ruoli, le pagine di accesso e il pannello del catalogo, mentre gli ordini non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
 - **Database**: Postgres su [Neon](https://neon.tech), con `drizzle-orm` sul driver `neon-http` e le migrazioni di `drizzle-kit`. `drizzle-orm` fra le dipendenze accende `features.database` di officina, e con lei le verifiche di `doctor` sugli script `db:*`, su `drizzle.config.ts`, sui workflow e su `DATABASE_URL` in `env.schema`. Vedi § Il livello dati.
 - **Autenticazione**: [Better Auth](https://www.better-auth.com) ospitato dal progetto, con email e password, la verifica dell'email obbligatoria e un ruolo per utente. `better-auth` fra le dipendenze accende `features.auth` di officina, e con lei la verifica di `doctor` su `BETTER_AUTH_SECRET` in `env.schema`. Vedi § L'autenticazione.
 
@@ -48,6 +48,7 @@ src/
                #   robots.txt, site.webmanifest, 404, 500                machinery
   layouts/     # document.astro: guscio (lang, head, tema, router)       machinery
                #   main.astro: header, footer e tracciamento sul guscio  chrome
+               #   admin.astro: il pannello dello staff sul guscio       chrome
   components/
     head/      # metadati, icone, manifest, script pre-paint             machinery
     ui/        # design system (cva + cn), zero JS lato client           machinery
@@ -59,6 +60,7 @@ src/
     contact/   # riferimento svolto: un form dietro un'azione            example
     legal/     # riferimento svolto: una pagina legale                   example
     homepage/  # le sezioni della homepage                               example
+    admin/     # i form, le tabelle e i comportamenti del pannello       machinery
   lib/         # logica senza markup — strati foglia (regola sotto)
     seo/       #   json-ld, crawl-policy, manifest                       machinery
                #   crawl-paths: fuori dalla ricerca, sitemap in più      config
@@ -75,6 +77,7 @@ src/
     content/   #   lettori di sezioni e voci consapevoli della lingua    machinery
     vendor/    #   client di terze parti (brevo)                         machinery
     db/        #   client Neon e schema Drizzle                          machinery
+    admin/     #   openAdminPage e le schede del prodotto                machinery
     schemas/   #   schemi delle content collection                       seed
     site.ts    #   identità del sito, fonte unica                        config
     site-url.ts #  SITE_URL, il ripiego e il sito in prova               machinery
@@ -87,6 +90,7 @@ src/
   actions/     # l'azione di contatto; gli handler sono esportati per
                #   nome, così l'orchestrazione è testabile               seed
                #   guards.ts: admitSubmission(), le guardie condivise    machinery
+               #   admin/: le azioni del pannello, solo per lo staff     machinery
   emails/      # le email delle azioni, una per modulo                   seed
   content/     # dati delle collection                                   example
   assets/      # immagini locali; placeholder.jpg per gen:section        seed
@@ -350,3 +354,31 @@ scartata riceve la stessa risposta di una accolta.
 Le prove: i test di unità accanto a ogni modulo, `src/lib/db/schema/auth.test.ts` che confronta le
 tabelle con quelle che Better Auth si aspetta, e `test/integration/auth.test.ts`, che sul branch
 della corsa iscrive un utente con `role: 'staff'` nel corpo e trova un `customer` senza sessione.
+
+## Il pannello
+
+Il back-office dello staff sta sotto `/admin`, su `src/layouts/admin.astro`, che compone il guscio
+del documento con la sua barra laterale: le sezioni, l'utente e l'uscita, che passa da
+`bindAccount()` di `src/components/account/account-behavior.ts` come nelle pagine di accesso. Le
+pagine sono rese a richiesta e cominciano con `openAdminPage()` di `src/lib/admin/admin-page.ts`,
+che passa da `requireRole(request, ['staff'])`; `/admin` rimanda ai prodotti, e il sottoalbero sta
+in `NOINDEX_PATHS`. I percorsi delle sezioni stanno in `src/lib/admin/paths.ts`.
+
+- **Prodotti** (`/admin/prodotti`): l'elenco, con il filtro dei prodotti a cui manca il testo in una
+  lingua, la creazione e la scheda, divisa in Dati, Categorie, Taglie e colori, Misure e Prezzi
+  (`src/lib/admin/product-tabs.ts`). Prezzi è la griglia delle varianti su un listino scelto, con lo
+  SKU e il prezzo di ogni combinazione.
+- **Categorie** (`/admin/categorie`): la creazione, con codice e ordine, poi i testi per lingua.
+- **Listini** (`/admin/listini`): la creazione, il codice e la valuta, che non cambia più quando il
+  listino ha prezzi, il predefinito e la cancellazione di un listino vuoto e non assegnato.
+
+Le azioni stanno in `src/actions/admin/`, registrate come `admin` in coda a `server`, e nascono da
+`defineAdminAction()` di `boundary.ts`, che aggiunge da sé la `locale`. Ogni handler comincia da
+`assertRole(request, ['staff'])`: la guardia della pagina non protegge l'azione, che si chiama anche
+da fuori. Gli schemi stanno accanto, in `*-input.ts`, e i loro messaggi, come ogni testo del
+pannello, nel dizionario di dominio `src/i18n/admin/`. I form parlano con le azioni dagli script dei
+loro componenti in `src/components/admin/` e, salvato, ricaricano la pagina con `?salvato`.
+
+Restano ai progetti le giacenze, le foto, i contenuti e i prodotti correlati della scheda, le
+impostazioni del negozio e la gestione degli utenti: un ruolo `staff` si assegna ancora sul
+database.

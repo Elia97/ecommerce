@@ -1,0 +1,21 @@
+---
+import type { Locale } from '@/lib/db/schema/columns'
+import { SITE } from '@/lib/site'
+
+import { localeName } from '@/i18n/locales'
+
+interface Props {
+  locale: Locale
+  saved?: boolean
+}
+
+const { locale, saved = false } = Astro.props
+const [first] = Object.keys(SITE.localeTags)
+---
+
+<div data-locale-block data-locale={locale} data-saved={saved ? '' : undefined} hidden={locale !== first}>
+  <fieldset class="flex flex-col gap-4 rounded-lg border border-border p-4">
+    <legend lang={locale} class="sr-only">{localeName(locale)}</legend>
+    <slot />
+  </fieldset>
+</div>

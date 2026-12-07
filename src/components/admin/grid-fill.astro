@@ -1,0 +1,30 @@
+---
+import Input from '@/components/ui/input.astro'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { PRICE_MAX_LENGTH } from './grid-model'
+
+interface Props {
+  scope: 'row' | 'col'
+  axisId: string
+  axisCode: string
+}
+
+const { scope, axisId, axisCode } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const label = t(scope === 'row' ? 'admin.grid.fillPriceRow' : 'admin.grid.fillPriceColumn')
+---
+
+<Input
+  type="text"
+  inputmode="decimal"
+  class="mt-1.5 h-7 min-w-36 border-dashed px-2 font-mono text-xs"
+  data-fill-scope={scope}
+  data-fill-key={axisId}
+  data-fill-field="price"
+  maxlength={PRICE_MAX_LENGTH}
+  aria-label={label.replace('{code}', () => axisCode)}
+  placeholder={t('admin.grid.priceShort')}
+/>

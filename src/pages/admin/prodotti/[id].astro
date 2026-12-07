@@ -1,0 +1,111 @@
+---
+import AxesForm from '@/components/admin/axes-form.astro'
+import MeasurementsForm from '@/components/admin/measurements-form.astro'
+import PageHeader from '@/components/admin/page-header.astro'
+import ProductCategoriesForm from '@/components/admin/product-categories-form.astro'
+import ProductForm from '@/components/admin/product-form.astro'
+import ProductGrid from '@/components/admin/product-grid.astro'
+import ProductTabBar from '@/components/admin/product-tab-bar.astro'
+import { Alert } from '@/components/ui/alert'
+import Button from '@/components/ui/button.astro'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Heading from '@/components/ui/heading.astro'
+import Select from '@/components/ui/select.astro'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { ADMIN_PRODUCTS_PATH } from '@/lib/admin/paths'
+import { readProductTab } from '@/lib/admin/product-tab-data'
+import { productTab, productTabPath } from '@/lib/admin/product-tabs'
+import { getDb } from '@/lib/db/client'
+import { getProduct } from '@/lib/db/products'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+
+const db = getDb()
+const product = await getProduct(db, Astro.params.id ?? '')
+if (!product) return new Response(t('admin.products.notFound'), { status: 404 })
+
+const tab = productTab(Astro.url.searchParams.get('scheda'))
+const view = await readProductTab(db, product.id, tab, Astro.url.searchParams.get('listino'))
+const saved = Astro.url.searchParams.has('salvato')
+const title = t('admin.products.pageTitle')
+  .replace('{code}', () => product.code)
+  .replace('{tab}', () => t(`admin.productTabs.${tab}`))
+---
+
+<AdminLayout {title} {user}>
+  <div class="flex max-w-5xl flex-col gap-8">
+    <div class="flex flex-col gap-6">
+      <PageHeader
+        title={product.code}
+        url={productTabPath(product.id, tab)}
+        trail={[{ name: t('admin.products.title'), url: ADMIN_PRODUCTS_PATH }]}
+      />
+      <ProductTabBar productId={product.id} current={tab} />
+    </div>
+
+    {saved && <Alert variant="success">{t('admin.saved')}</Alert>}
+
+    {view.tab === 'data' && <ProductForm product={product} />}
+
+    {
+      view.tab === 'categories' && (
+        <ProductCategoriesForm productId={product.id} choices={view.choices} linked={view.linked} />
+      )
+    }
+
+    {
+      view.tab === 'axes' && (
+        <AxesForm
+          productId={product.id}
+          productCode={product.code}
+          sizes={view.sizes.map((size) => size.code)}
+          colors={view.colors.map((color) => color.code)}
+        />
+      )
+    }
+
+    {
+      view.tab === 'measurements' && (
+        <MeasurementsForm productId={product.id} sizes={view.sizes} measurements={view.measurements} />
+      )
+    }
+
+    {
+      view.tab === 'prices' &&
+        (view.grid && view.priceList ? (
+          <div class="flex flex-col gap-4">
+            <Heading as="h2" size="h4">
+              {t('admin.products.prices')}
+            </Heading>
+            <form method="get" class="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="scheda" value={view.tab} />
+              <Field class="w-auto">
+                <FieldLabel for="listino">{t('admin.products.priceList')}</FieldLabel>
+                <Select
+                  id="listino"
+                  name="listino"
+                  options={view.priceLists.map((list) => ({ value: list.code, label: `${list.code} (${list.currency})` }))}
+                  value={view.priceList.code}
+                  class="min-w-48"
+                />
+              </Field>
+              <Button type="submit" variant="outline">
+                {t('admin.products.show')}
+              </Button>
+            </form>
+
+            <ProductGrid grid={view.grid} priceListId={view.priceList.id} currency={view.priceList.currency} />
+          </div>
+        ) : (
+          <Alert variant="muted">{t('admin.products.noPriceList')}</Alert>
+        ))
+    }
+  </div>
+</AdminLayout>

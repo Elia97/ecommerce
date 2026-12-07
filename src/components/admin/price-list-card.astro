@@ -1,0 +1,77 @@
+---
+import Badge from '@/components/ui/badge.astro'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import PriceListAction from './price-list-action.astro'
+import { deletionBlocker, type PriceListEntry, plural } from './price-list-display'
+import PriceListForm from './price-list-form.astro'
+
+interface Props {
+  priceList: PriceListEntry
+  total: number
+}
+
+const { priceList, total } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const blocker = deletionBlocker(priceList, total)
+const saveFailed = t('admin.form.saveFailed')
+const titleId = `price-list-${priceList.id}-title`
+const usage = [
+  priceList.currency,
+  plural(priceList.prices, 'admin.priceLists.pricesOne', 'admin.priceLists.pricesMany'),
+  plural(priceList.assignments, 'admin.priceLists.assignedOne', 'admin.priceLists.assignedMany'),
+].join(' · ')
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle as="h2" id={titleId} class="flex flex-wrap items-center gap-2 text-lg">
+      {priceList.code}
+      {priceList.isDefault && <Badge variant="outline">{t('admin.priceLists.default')}</Badge>}
+    </CardTitle>
+    <CardDescription as="p">{usage}</CardDescription>
+  </CardHeader>
+  <CardContent class="flex flex-col gap-6">
+    <PriceListForm priceList={priceList} />
+
+    <div class="flex flex-wrap items-start gap-4">
+      {
+        !priceList.isDefault && (
+          <PriceListAction
+            marker="data-default-price-list-form"
+            priceListId={priceList.id}
+            label={t('admin.priceLists.makeDefault')}
+            failed={saveFailed}
+            describedBy={titleId}
+          />
+        )
+      }
+      {
+        blocker === null ? (
+          <PriceListAction
+            marker="data-delete-price-list-form"
+            priceListId={priceList.id}
+            label={t('admin.priceLists.delete')}
+            failed={saveFailed}
+            describedBy={titleId}
+            variant="destructive"
+          />
+        ) : (
+          <p class="text-muted-foreground text-sm">{blocker}</p>
+        )
+      }
+    </div>
+  </CardContent>
+</Card>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createDefaultPriceListBinding, createDeletePriceListBinding } from './price-list-behavior'
+
+  createDefaultPriceListBinding(actions.admin.makeDefaultPriceList)()
+  createDeletePriceListBinding(actions.admin.deletePriceList)()
+</script>

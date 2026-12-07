@@ -1,0 +1,105 @@
+---
+import Button from '@/components/ui/button.astro'
+
+import type { Grid } from '@/lib/admin/catalog-rows'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import GridCellFields from './grid-cell.astro'
+import GridFill from './grid-fill.astro'
+import { buildGridModel } from './grid-model'
+import Table from './table.astro'
+import TableCell from './table-cell.astro'
+import TableHead from './table-head.astro'
+
+interface Props {
+  grid: Grid
+  priceListId: string
+  currency: string
+}
+
+const { grid, priceListId, currency } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const model = buildGridModel(grid)
+const single = grid.sizes.length === 0 && grid.colors.length === 0
+const counted = t('admin.grid.caption')
+  .replace('{sizes}', String(model.rows.length))
+  .replace('{colors}', String(model.columns.length))
+const caption = (single ? t('admin.grid.captionSingle') : counted).replace('{currency}', () => currency)
+---
+
+<div
+  data-product-grid
+  data-price-list-id={priceListId}
+  data-i18n-saved={t('admin.saved')}
+  data-i18n-failed={t('admin.grid.saveFailed')}
+  data-i18n-illegible-one={t('admin.grid.illegibleOne')}
+  data-i18n-illegible-many={t('admin.grid.illegibleMany')}
+  data-i18n-modified-one={t('admin.grid.modifiedOne')}
+  data-i18n-modified-many={t('admin.grid.modifiedMany')}
+  class="flex flex-col gap-4"
+>
+  <p id="grid-legend-modified" data-legend-modified class="flex items-center gap-1.5 text-muted-foreground text-sm">
+    <span aria-hidden="true" class="size-0 border-4 border-primary"></span>
+    {t('admin.grid.legendModified')}
+  </p>
+
+  <Table>
+    <caption class="border-border border-b px-3 py-2 text-start text-muted-foreground text-sm">{caption}</caption>
+    <thead>
+      <tr>
+        <TableHead label={t('admin.grid.size')} />
+        {
+          model.columns.map((column) => (
+            <TableHead value={column.code}>
+              <GridFill scope="col" axisId={column.id} axisCode={column.code} />
+            </TableHead>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        model.rows.map((row) => (
+          <tr>
+            <TableHead scope="row" value={row.code}>
+              <GridFill scope="row" axisId={row.id} axisCode={row.code} />
+            </TableHead>
+            {model.columns.map((column) => {
+              const cell = model.cellAt(row.id, column.id)
+              return (
+                <TableCell
+                  data-variant-id={cell?.variantId}
+                  data-row={row.id}
+                  data-col={column.id}
+                  class="relative data-modified:after:absolute data-modified:after:end-0 data-modified:after:top-0 data-modified:after:size-0 data-modified:after:border-4 data-modified:after:border-primary"
+                >
+                  {cell ? (
+                    <GridCellFields cell={cell} rowCode={row.code} columnCode={column.code} />
+                  ) : (
+                    <span class="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+              )
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </Table>
+
+  <p data-grid-feedback role="status" class="text-muted-foreground text-sm empty:sr-only"></p>
+  <div class="flex flex-wrap items-center gap-4">
+    <Button type="button" data-grid-save disabled>{t('admin.grid.submit')}</Button>
+    <p data-grid-count aria-live="polite" class="font-mono text-xs"></p>
+  </div>
+</div>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createGridBinding } from './grid-behavior'
+
+  createGridBinding(actions.admin.saveProductGrid)()
+</script>

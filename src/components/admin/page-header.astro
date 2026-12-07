@@ -1,0 +1,38 @@
+---
+import { Breadcrumb } from '@/components/ui/breadcrumb'
+import Heading from '@/components/ui/heading.astro'
+
+import type { ListEntry } from '@/lib/seo/json-ld'
+
+interface Props {
+  title: string
+  url?: string
+  trail?: readonly ListEntry[]
+}
+
+const { title, url = Astro.url.pathname, trail = [] } = Astro.props
+const items = [...trail, { name: title, url }]
+---
+
+<header class="flex flex-col gap-6">
+  <Breadcrumb items={items} prefetch={false} class="border-border border-b pb-3 text-xs" />
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-2">
+      <Heading as="h1" size="h2">{title}</Heading>
+      {
+        Astro.slots.has('subtitle') && (
+          <div class="text-muted-foreground text-sm">
+            <slot name="subtitle" />
+          </div>
+        )
+      }
+    </div>
+    {
+      Astro.slots.has('actions') && (
+        <div class="flex flex-wrap gap-2">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+</header>

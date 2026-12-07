@@ -1,0 +1,40 @@
+---
+import Input from '@/components/ui/input.astro'
+
+import type { GridCell } from '@/lib/admin/catalog-rows'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { formatAmount, PRICE_MAX_LENGTH } from './grid-model'
+
+interface Props {
+  cell: GridCell
+  rowCode: string
+  columnCode: string
+}
+
+const { cell, rowCode, columnCode } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const combination = `${rowCode} / ${columnCode}`
+const label = (key: 'admin.grid.sku' | 'admin.grid.price') => t(key).replace('{combination}', () => combination)
+---
+
+<div class="flex min-w-36 flex-col gap-1">
+  <Input
+    type="text"
+    inputmode="decimal"
+    class="h-7.5 min-w-0 px-2 text-end font-mono text-xs"
+    data-field="price"
+    maxlength={PRICE_MAX_LENGTH}
+    value={formatAmount(cell.amountCents)}
+    aria-label={label('admin.grid.price')}
+  />
+  <Input
+    type="text"
+    class="h-6 min-w-0 text-ellipsis px-2 font-mono text-muted-foreground text-xs"
+    data-field="sku"
+    value={cell.sku}
+    aria-label={label('admin.grid.sku')}
+  />
+</div>

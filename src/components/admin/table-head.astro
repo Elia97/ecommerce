@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import { cn } from '@/lib/utils'
+
+interface Props extends HTMLAttributes<'th'> {
+  label?: string
+  value?: string
+  scope?: 'col' | 'row'
+}
+
+const { label, value, scope = 'col', class: className, ...rest } = Astro.props
+---
+
+<th
+  scope={scope}
+  class={cn(
+    'border-border border-s px-3 py-3 text-start align-top font-normal first:border-s-0',
+    scope === 'col' ? 'bg-muted' : 'border-t',
+    className,
+  )}
+  {...rest}
+>
+  {label && <span class="type-label">{label}</span>}
+  {value && <span class="font-semibold">{value}</span>}
+  <slot />
+</th>

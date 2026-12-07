@@ -1,0 +1,80 @@
+---
+import { Field, FieldLabel } from '@/components/ui/field'
+import Input from '@/components/ui/input.astro'
+import Textarea from '@/components/ui/textarea.astro'
+
+import type { ProductTranslationInput } from '@/lib/db/products'
+import type { Locale } from '@/lib/db/schema/columns'
+import { SITE } from '@/lib/site'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import AdvancedOptions from './advanced-options.astro'
+import LocaleBlock from './locale-block.astro'
+
+interface Props {
+  locale: Locale
+  translation: ProductTranslationInput | undefined
+}
+
+const { locale, translation } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const [first] = Object.keys(SITE.localeTags)
+---
+
+<LocaleBlock locale={locale} saved={translation !== undefined}>
+  <Field>
+    <FieldLabel for={`name-${locale}`} required={locale === first}>
+      {t('admin.field.name')}
+    </FieldLabel>
+    <Input
+      id={`name-${locale}`}
+      type="text"
+      data-locale-field="name"
+      data-locale-required
+      value={translation?.name ?? ''}
+      required={locale === first}
+    />
+  </Field>
+
+  <Field>
+    <FieldLabel for={`summary-${locale}`}>{t('admin.productForm.summary')}</FieldLabel>
+    <Textarea
+      id={`summary-${locale}`}
+      rows="2"
+      data-locale-field="summary"
+      value={translation?.summary ?? ''}
+      aria-describedby={`summary-${locale}-hint`}
+    />
+    <p id={`summary-${locale}-hint`} class="text-muted-foreground text-xs">
+      {t('admin.productForm.summaryHint')}
+    </p>
+  </Field>
+
+  <Field>
+    <FieldLabel for={`description-${locale}`}>{t('admin.productForm.description')}</FieldLabel>
+    <Textarea
+      id={`description-${locale}`}
+      rows="4"
+      data-locale-field="description"
+      value={translation?.description ?? ''}
+    />
+  </Field>
+
+  <AdvancedOptions>
+    <Field>
+      <FieldLabel for={`slug-${locale}`}>{t('admin.field.slug')}</FieldLabel>
+      <Input
+        id={`slug-${locale}`}
+        type="text"
+        data-locale-field="slug"
+        value={translation?.slug ?? ''}
+        aria-describedby={`slug-${locale}-hint`}
+      />
+      <p id={`slug-${locale}-hint`} class="text-muted-foreground text-xs">
+        {t('admin.field.slugHint')}
+      </p>
+    </Field>
+  </AdvancedOptions>
+</LocaleBlock>

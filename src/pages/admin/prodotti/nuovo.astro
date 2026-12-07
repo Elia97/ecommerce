@@ -1,0 +1,24 @@
+---
+import PageHeader from '@/components/admin/page-header.astro'
+import ProductForm from '@/components/admin/product-form.astro'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { ADMIN_PRODUCTS_PATH } from '@/lib/admin/paths'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+---
+
+<AdminLayout title={t('admin.products.new')} {user}>
+  <div class="flex max-w-3xl flex-col gap-8">
+    <PageHeader title={t('admin.products.new')} trail={[{ name: t('admin.products.title'), url: ADMIN_PRODUCTS_PATH }]}>
+      <p slot="subtitle">{t('admin.products.newIntro')}</p>
+    </PageHeader>
+    <ProductForm />
+  </div>
+</AdminLayout>

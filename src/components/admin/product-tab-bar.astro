@@ -1,0 +1,39 @@
+---
+import { PRODUCT_TABS, type ProductTab, productTabPath } from '@/lib/admin/product-tabs'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+interface Props {
+  productId: string
+  current: ProductTab
+}
+
+const { productId, current } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<nav aria-label={t('admin.productTabs.label')} data-product-tab-bar class="relative overflow-x-auto border-border border-b">
+  <ul class="flex gap-5 md:gap-7">
+    {
+      PRODUCT_TABS.map((tab) => (
+        <li>
+          <a
+            href={productTabPath(productId, tab)}
+            data-astro-prefetch="false"
+            aria-current={tab === current ? 'page' : undefined}
+            class="focus-ring type-label block whitespace-nowrap pt-2.5 pb-2.25 text-muted-foreground text-sm hover:text-foreground focus-visible:-outline-offset-2 aria-[current]:border-primary aria-[current]:border-b-3 aria-[current]:pb-1.5 aria-[current]:text-foreground"
+          >
+            {t(`admin.productTabs.${tab}`)}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  import { createProductTabBarBinding } from './product-tab-bar-behavior'
+
+  createProductTabBarBinding()()
+</script>

@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import { cn } from '@/lib/utils'
+
+interface Props extends HTMLAttributes<'table'> {
+  label?: string
+}
+
+const { label, class: className, ...rest } = Astro.props
+---
+
+<div
+  class="focus-ring overflow-x-auto rounded-md border border-border"
+  role={label ? 'region' : undefined}
+  tabindex={label ? 0 : undefined}
+  aria-label={label}
+>
+  <table class={cn('w-full border-collapse text-sm', className)} {...rest}>
+    <slot />
+  </table>
+</div>
