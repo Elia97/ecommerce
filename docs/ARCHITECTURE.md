@@ -12,7 +12,7 @@
 - **Politica di scansione**: `src/lib/seo/crawl-policy.ts`, con le sue due liste in `crawl-paths.ts`, è la fonte unica di verità su cosa resta fuori dalla ricerca, letta dal filtro della sitemap, da `robots.txt`, dalla head (il meta `noindex` e gli hreflang) e dal middleware. Vedi `docs/guides/seo.md` § Sitemap e robots.
 - **Consenso e analytics**: spenti se non configurati — senza **entrambi** un id di container GTM e un id di sito iubenda il layout non rende nessun CMP, nessun tag e nessun cookie. Accenderli non richiede nessuna modifica alla CSP: gli host di GTM, GA4 e iubenda stanno già in `src/lib/csp/directives.ts`. Un tag che il cliente aggiunge dopo, dal pannello GTM, può invece caricare host che lì non ci sono: la tabella tag → host sta nella guida. Vedi `docs/guides/deploy-ops.md` § Tracciamento e Consent Mode v2.
 - **Regione delle funzioni**: `fra1` (`vercel.json`). Lasciata vuota, Vercel usa `iad1` e ogni rotta SSR e ogni azione attraversano l'Atlantico due volte.
-- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati e l'autenticazione con i ruoli, mentre le pagine di accesso, catalogo, ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati con il catalogo, l'autenticazione con i ruoli e le pagine di accesso, mentre ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
 - **Database**: Postgres su [Neon](https://neon.tech), con `drizzle-orm` sul driver `neon-http` e le migrazioni di `drizzle-kit`. `drizzle-orm` fra le dipendenze accende `features.database` di officina, e con lei le verifiche di `doctor` sugli script `db:*`, su `drizzle.config.ts`, sui workflow e su `DATABASE_URL` in `env.schema`. Vedi § Il livello dati.
 - **Autenticazione**: [Better Auth](https://www.better-auth.com) ospitato dal progetto, con email e password, la verifica dell'email obbligatoria e un ruolo per utente. `better-auth` fra le dipendenze accende `features.auth` di officina, e con lei la verifica di `doctor` su `BETTER_AUTH_SECRET` in `env.schema`. Vedi § L'autenticazione.
 
@@ -260,7 +260,27 @@ agenti verticali» di `metodo.md`, nel plugin.
 `getDb()` di `src/lib/db/client.ts` apre il client alla prima chiamata, con `DATABASE_URL`, l'indirizzo
 con pooling, e senza quella si ferma invece di restituire un client rotto. Lo schema sta in
 `src/lib/db/schema/`, un file per area, riuniti in `schema` da `index.ts`; nel template ci sono le
-tabelle dell'autenticazione, in `auth.ts`, e le altre arrivano con le funzionalità che le chiedono.
+tabelle dell'autenticazione, in `auth.ts`, e quelle del catalogo, e le altre arrivano con le
+funzionalità che le chiedono.
+
+Il catalogo:
+
+- **Prodotti e varianti** (`catalog.ts`): un prodotto ha un codice unico, nasce non pubblicato e ha
+  i testi per lingua, con lo slug unico dentro la lingua. Le varianti incrociano due assi
+  facoltativi, taglia e colore, e una combinazione esiste una volta sola anche con un asse assente;
+  ognuna ha uno SKU unico. Un prodotto senza assi ha una variante sola.
+- **Listini e prezzi** (`pricing.ts`): un prezzo è un importo in centesimi di una variante su un
+  listino, nella valuta del listino. Un solo listino è quello di default, e un cliente può averne uno
+  suo, che `resolvePriceList()` preferisce al default.
+- **Categorie** (`taxonomy.ts`): codice, testi per lingua con lo slug unico dentro la lingua, e i
+  collegamenti ordinati con i prodotti.
+- **Misure** (`measurement.ts`): valori in millimetri per prodotto, per taglia o per tutte, dei tipi
+  di `MEASUREMENT_KINDS`, che il vincolo della tabella ripete.
+
+Letture e scritture stanno in `src/lib/db/`, un modulo per area, e ricevono il client come
+argomento. Restano ai progetti le scelte del cliente: giacenze e magazzini, mercati, integrazioni
+con un gestionale, spedizioni (peso, imballo, spedizione gratuita), attributi, immagini e contenuti
+di prodotto.
 
 Le migrazioni stanno in `drizzle/`, scritte da `pnpm db:generate`, e le applica `pnpm db:migrate`
 con l'indirizzo diretto, `DATABASE_URL_UNPOOLED`, che `drizzle.config.ts` preferisce a quello con
