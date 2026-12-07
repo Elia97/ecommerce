@@ -29,7 +29,7 @@
 
 | # | Milestone | Fase | gg | Status |
 |---|---|:-:|:-:|---|
-| 1 | Dati e utenti | 1 | 1,5 | 🔲 planned |
+| 1 | Dati e utenti | 1 | 1,5 | 🟡 seeded |
 | 2 | Catalogo, ordini e back-office | 1 | 2,5 | 🔲 planned |
 | | **TOTALE** | | **4** | |
 
@@ -48,17 +48,17 @@ scesi qui con l'allineamento.
 
 ```text
 1 (Dati e utenti)
- └→ 2 (Catalogo, ordini e back-office): il pannello chiede l'accesso con i ruoli (1.3), e catalogo
+ └→ 2 (Catalogo, ordini e back-office): il pannello chiede l'accesso con i ruoli (1.2), e catalogo
     e ordini il livello dati (1.1)
 ```
 
-Dentro la Milestone 1, la 1.2 e la 1.3 vengono dopo la 1.1, e la 1.4 dopo la 1.3. Dentro la
+Dentro la Milestone 1, la 1.2 viene dopo la 1.1, e la 1.3 dopo la 1.2. Dentro la
 Milestone 2, la 2.4 viene dopo le migrazioni della 2.1 e della 2.3, e la 2.6 per ultima.
 
 ## Milestone 1 — Dati e utenti
 
 **Fonte:** bespoke
-**GitHub Milestone:** non ancora seminata
+**GitHub Milestone:** #1 (https://github.com/Elia97/ecommerce/milestone/1)
 **Fase 1** · **1,5 gg**
 
 Un progetto nato dal template ha un database Neon con Drizzle, provato in CI su un branch suo per
@@ -66,38 +66,33 @@ ogni corsa, e utenti con ruoli che entrano con email e password e la reimpostano
 
 | Sotto-task | Issue |
 |---|---|
-| feat(database): il livello dati su Neon con Drizzle e i test a tre livelli | — |
-| ci(database): un branch Neon per corsa nella CI e le migrazioni al deploy, come chiede officina 0.12.0 | #3 |
-| feat(auth): Better Auth con i ruoli | — |
-| feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno | — |
+| feat(database): il livello dati su Neon con Drizzle, provato in CI su un branch per corsa | #3 |
+| feat(auth): Better Auth con i ruoli | #31 |
+| feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno | #32 |
 
-### 1.1 feat(database): il livello dati su Neon con Drizzle e i test a tre livelli
+### 1.1 feat(database): il livello dati su Neon con Drizzle, provato in CI su un branch per corsa
 
 Il client Neon, lo schema Drizzle e le migrazioni in `drizzle/`, estratti da `src/lib/db/` di oguns
-senza le tabelle del cliente. `features.database` di officina si accende dalla dipendenza
-`drizzle-orm`, e `officina doctor` ne chiede i requisiti.
+senza le tabelle del cliente, insieme alla ricetta dei workflow del README di officina, già adottata
+in `ci.yml` di oguns: ogni corsa migra un branch Neon suo, figlio di un branch `test` vuoto, e il
+deploy applica le migrazioni prima di `vercel build`. Le due metà stanno in una issue sola perché
+`features.database` di officina si accende dalla dipendenza `drizzle-orm`, e da lì `officina doctor`,
+dentro `pnpm run ci`, fallisce finché `ci.yml` e `deploy.yml` non passano `migrate` e `database-url`.
+La CI del template usa un progetto Neon suo, solo per la CI: le PR da fork non ricevono la chiave e
+saltano i test di integrazione.
 
 Checklist:
 - [ ] `src/lib/db/` con il client e lo schema di base, `drizzle.config.ts` e gli script `db:*`
 - [ ] l'applicazione usa la connection string con pooling, le migrazioni quella diretta
 - [ ] i test a tre livelli, come in oguns
-- [ ] `docs/ARCHITECTURE.md` descrive il livello dati e le regole delle migrazioni
-
-### 1.2 ci(database): un branch Neon per corsa nella CI e le migrazioni al deploy, come chiede officina 0.12.0
-
-dipende da: 1.1
-
-La ricetta del README di officina, già adottata in `ci.yml` di oguns: ogni corsa migra un branch Neon
-suo, figlio di un branch `test` vuoto, e il deploy applica le migrazioni prima di `vercel build`. Qui
-si decide anche quale progetto Neon usa la CI del template, che è un repository pubblico.
-
-Checklist:
-- [ ] la scelta del progetto Neon della CI del template, o delle corse senza test di integrazione
-- [ ] `ci.yml` e `deploy.yml` sulla ricetta di officina
+- [ ] `ci.yml` e `deploy.yml` sulla ricetta di officina, con `NEON_API_KEY` fra i segreti del
+      repository e `NEON_PROJECT_ID` fra le variabili
 - [ ] il README, § Alla creazione, dice che cosa prepara chi apre un progetto su Neon e su GitHub
+- [ ] `docs/ARCHITECTURE.md` descrive il livello dati e le regole delle migrazioni, e § I domini ha
+      la riga di `src/lib/db/**`, `drizzle/**` e `drizzle.config.ts`
 - [ ] `officina doctor` non segnala niente sui workflow
 
-### 1.3 feat(auth): Better Auth con i ruoli
+### 1.2 feat(auth): Better Auth con i ruoli
 
 dipende da: 1.1
 
@@ -109,11 +104,12 @@ Checklist:
 - [ ] lo schema di autenticazione fra le migrazioni del progetto
 - [ ] i ruoli e la guardia delle pagine e delle azioni riservate
 - [ ] la verifica dell'email obbligatoria, con le mail sul layout condiviso di `src/lib/emails/`
+- [ ] `src/lib/auth/**` nella riga del livello dati in `docs/ARCHITECTURE.md` § I domini
 - [ ] `features.auth` di officina senza lacune in `doctor`
 
-### 1.4 feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno
+### 1.3 feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno
 
-dipende da: 1.3
+dipende da: 1.2
 
 Le pagine di accesso e di reimpostazione della password, rese a richiesta e a caricamento completo,
 fuori da `ClientRouter`, perché la CSP delle pagine a richiesta regge solo così. Dopo l'accesso si
