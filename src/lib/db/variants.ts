@@ -3,8 +3,9 @@ import type { PgColumn } from 'drizzle-orm/pg-core'
 
 import type { Db } from '@/lib/db/client'
 import type { AxisRow } from '@/lib/db/palette'
-import { color, productVariant, size } from '@/lib/db/schema/catalog'
+import { color, product, productVariant, size } from '@/lib/db/schema/catalog'
 import { price } from '@/lib/db/schema/pricing'
+import { CONSTRAINT, outcomeOf } from '@/lib/db/violations'
 
 type GridCell = {
   variantId: string
@@ -16,12 +17,13 @@ type GridCell = {
 
 type Grid = { sizes: AxisRow[]; colors: AxisRow[]; cells: GridCell[] }
 
-type SyncParams = {
+type AxesParams = {
   productId: string
-  productCode: string
   sizes: readonly AxisRow[]
   colors: readonly AxisRow[]
 }
+
+type SyncParams = AxesParams & { productCode: string }
 
 type CellRow = {
   variant_id: string
@@ -130,13 +132,28 @@ function dropIncomplete(db: Db, { productId, sizes, colors }: SyncParams) {
   ]
 }
 
-export async function syncGrid(db: Db, params: SyncParams): Promise<number> {
-  const existing = await readAxes(db, params.productId)
+function codeStatement(db: Db, productId: string) {
+  return db.execute<{ code: string }>(sql`select ${product.code} from ${product} where ${product.id} = ${productId}`)
+}
+
+export async function syncGrid(db: Db, params: AxesParams): Promise<{ created: number } | 'not-found' | 'sku-taken'> {
+  const [head, sizes, colors] = await db.batch([
+    codeStatement(db, params.productId),
+    axisStatement(db, size, productVariant.sizeId, params.productId),
+    axisStatement(db, color, productVariant.colorId, params.productId),
+  ])
+  const productCode = head.rows[0]?.code
+  if (productCode === undefined) return 'not-found'
   const full = {
-    ...params,
-    sizes: withExisting(existing.sizes, params.sizes),
-    colors: withExisting(existing.colors, params.colors),
+    productId: params.productId,
+    productCode,
+    sizes: withExisting(sizes.rows, params.sizes),
+    colors: withExisting(colors.rows, params.colors),
   }
-  const [inserted] = await db.batch([insertCombinations(db, full), ...dropIncomplete(db, full)])
-  return inserted.rows.length
+  try {
+    const [inserted] = await db.batch([insertCombinations(db, full), ...dropIncomplete(db, full)])
+    return { created: inserted.rows.length }
+  } catch (error) {
+    return outcomeOf(error, { [CONSTRAINT.sku]: 'sku-taken', [CONSTRAINT.productOfVariant]: 'not-found' })
+  }
 }

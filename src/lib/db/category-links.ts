@@ -4,6 +4,7 @@ import type { Db } from '@/lib/db/client'
 import { category } from '@/lib/db/schema/catalog'
 import type { Locale } from '@/lib/db/schema/columns'
 import { categoryTranslation, productCategory } from '@/lib/db/schema/taxonomy'
+import { CONSTRAINT, outcomeOf } from '@/lib/db/violations'
 
 type CategoryChoice = { id: string; code: string; name: string }
 
@@ -51,11 +52,20 @@ function insertStatement(db: Db, productId: string, categoryIds: readonly string
   `)
 }
 
-export async function saveCategoryLinks(db: Db, productId: string, categoryIds: readonly string[]): Promise<void> {
+export async function saveCategoryLinks(
+  db: Db,
+  productId: string,
+  categoryIds: readonly string[],
+): Promise<'applied' | 'not-found'> {
   const purge = purgeStatement(db, productId)
   if (categoryIds.length === 0) {
     await purge
-    return
+    return 'applied'
   }
-  await db.batch([purge, insertStatement(db, productId, categoryIds)])
+  try {
+    await db.batch([purge, insertStatement(db, productId, categoryIds)])
+  } catch (error) {
+    return outcomeOf(error, { [CONSTRAINT.productOfLink]: 'not-found', [CONSTRAINT.categoryOfLink]: 'not-found' })
+  }
+  return 'applied'
 }

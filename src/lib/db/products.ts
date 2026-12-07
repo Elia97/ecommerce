@@ -5,6 +5,7 @@ import { product, productTranslation, productVariant } from '@/lib/db/schema/cat
 import type { Locale } from '@/lib/db/schema/columns'
 import { isUuid } from '@/lib/db/uuid'
 import { insertCombinations } from '@/lib/db/variants'
+import { CONSTRAINT, outcomeOf } from '@/lib/db/violations'
 
 export type ProductTranslationInput = {
   locale: Locale
@@ -34,6 +35,13 @@ type ProductDetail = Omit<ProductInput, 'translations'> & {
 }
 
 type ProductHead = { id: string; code: string; position: number; is_published: boolean }
+
+type ProductConflict = 'code-taken' | 'slug-taken'
+
+const PRODUCT_CONFLICTS = {
+  [CONSTRAINT.productCode]: 'code-taken',
+  [CONSTRAINT.productSlug]: 'slug-taken',
+} as const
 
 function translationStatement(db: Db, productId: string, rows: readonly ProductTranslationInput[]) {
   const values = sql.join(
@@ -118,25 +126,39 @@ export async function getProduct(db: Db, id: string): Promise<ProductDetail | nu
   }
 }
 
-export async function createProduct(db: Db, input: NewProduct): Promise<string> {
+export async function createProduct(
+  db: Db,
+  input: NewProduct,
+): Promise<{ id: string } | ProductConflict | 'sku-taken'> {
   const id = crypto.randomUUID()
   const head = db.execute(sql`
     insert into ${product} (id, code, position) values (${id}, ${input.code}, ${input.position})
   `)
   const single = insertCombinations(db, { productId: id, productCode: input.code, sizes: [], colors: [] })
-  await db.batch([head, ...translationStatements(db, id, input.translations), single])
-  return id
+  try {
+    await db.batch([head, ...translationStatements(db, id, input.translations), single])
+  } catch (error) {
+    return outcomeOf(error, { ...PRODUCT_CONFLICTS, [CONSTRAINT.sku]: 'sku-taken' })
+  }
+  return { id }
 }
 
-export async function updateProduct(db: Db, id: string, input: ProductInput): Promise<boolean> {
-  if (!isUuid(id)) return false
-  const { rows } = await db.execute(sql`select ${product.id} from ${product} where ${product.id} = ${id}`)
-  if (rows.length === 0) return false
+export async function updateProduct(
+  db: Db,
+  id: string,
+  input: ProductInput,
+): Promise<'applied' | 'not-found' | ProductConflict> {
+  if (!isUuid(id)) return 'not-found'
   const head = db.execute(sql`
     update ${product}
     set code = ${input.code}, position = ${input.position}, is_published = ${input.isPublished}, updated_at = now()
     where ${product.id} = ${id}
+    returning ${product.id}
   `)
-  await db.batch([head, ...translationStatements(db, id, input.translations)])
-  return true
+  try {
+    const [updated] = await db.batch([head, ...translationStatements(db, id, input.translations)])
+    return updated.rows.length > 0 ? 'applied' : 'not-found'
+  } catch (error) {
+    return outcomeOf(error, { ...PRODUCT_CONFLICTS, [CONSTRAINT.productOfTranslation]: 'not-found' })
+  }
 }

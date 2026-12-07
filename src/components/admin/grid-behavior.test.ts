@@ -144,6 +144,17 @@ describe('una griglia che non si salva o non si lega', () => {
     expect([save().disabled, text('[data-grid-count]')]).toEqual([false, 'Una modificata'])
   })
 
+  it.each(['CONFLICT', 'NOT_FOUND'])('scrive il messaggio di un %s così come arriva', async (code) => {
+    render()
+    const refusal = Object.assign(new Error('SKU già usato.'), { code })
+    createGridBinding(vi.fn(() => Promise.resolve({ error: refusal })))()
+    type(field('v1', 'price'), '12')
+
+    save().click()
+
+    await vi.waitFor(() => expect(text('[data-grid-feedback]')).toBe('SKU già usato.'))
+  })
+
   it('non lega una griglia senza listino, e non lega due volte la stessa', () => {
     render({ priceList: '' })
     const submit = vi.fn()

@@ -29,3 +29,7 @@ export function lastCall(calls: Call[]): Call {
   if (!call) throw new Error('no statement was sent')
   return call
 }
+
+export function postgresError(code: string, constraint: string): Error {
+  return Object.assign(new Error(`violates ${constraint}`), { code, constraint })
+}

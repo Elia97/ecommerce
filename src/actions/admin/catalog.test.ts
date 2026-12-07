@@ -39,7 +39,7 @@ const DRAFT: ProductPayload = {
   translations: [{ locale: 'it', name: 'Borsa', summary: null, description: null, slug: 'borsa' }],
 }
 
-const AXES: GridAxesPayload = { productId: PRODUCT, productCode: 'BORSA-01', sizes: ['S', 'M'], colors: ['nero'] }
+const AXES: GridAxesPayload = { productId: PRODUCT, sizes: ['S', 'M'], colors: ['nero'] }
 
 const GRID: GridPayload = { priceListId: LIST, edits: [{ variantId: VARIANT, amountCents: 14900 }] }
 
@@ -49,12 +49,12 @@ const COLORS = [{ id: 'c1', code: 'nero' }]
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getSession.mockResolvedValue({ user: STAFF })
-  mocks.createProduct.mockResolvedValue(PRODUCT)
-  mocks.updateProduct.mockResolvedValue(true)
+  mocks.createProduct.mockResolvedValue({ id: PRODUCT })
+  mocks.updateProduct.mockResolvedValue('applied')
   mocks.ensureSizes.mockResolvedValue(SIZES)
   mocks.ensureColors.mockResolvedValue(COLORS)
-  mocks.syncGrid.mockResolvedValue(4)
-  mocks.saveGrid.mockResolvedValue(undefined)
+  mocks.syncGrid.mockResolvedValue({ created: 4 })
+  mocks.saveGrid.mockResolvedValue('applied')
 })
 
 describe('saveProduct', () => {
@@ -71,13 +71,38 @@ describe('saveProduct', () => {
   })
 
   it('segnala un id che non trova niente invece di creare un secondo prodotto', async () => {
-    mocks.updateProduct.mockResolvedValue(false)
+    mocks.updateProduct.mockResolvedValue('not-found')
 
     const error = await rejectionOf(handleSaveProduct({ ...DRAFT, id: PRODUCT }, CONTEXT))
 
     expect(error.code).toBe('NOT_FOUND')
     expect(error.message).toBe(dictionary['admin.action.productNotFound'])
     expect(mocks.createProduct).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['code-taken', 'admin.action.codeTaken'],
+    ['slug-taken', 'admin.action.productSlugTaken'],
+    ['sku-taken', 'admin.action.skuTaken'],
+  ] as const)('risponde CONFLICT quando il nuovo prodotto trova %s', async (outcome, key) => {
+    mocks.createProduct.mockResolvedValue(outcome)
+
+    const error = await rejectionOf(handleSaveProduct(DRAFT, CONTEXT))
+
+    expect(error.code).toBe('CONFLICT')
+    expect(error.message).toBe(dictionary[key])
+  })
+
+  it.each([
+    ['code-taken', 'admin.action.codeTaken'],
+    ['slug-taken', 'admin.action.productSlugTaken'],
+  ] as const)('risponde CONFLICT quando la modifica trova %s', async (outcome, key) => {
+    mocks.updateProduct.mockResolvedValue(outcome)
+
+    const error = await rejectionOf(handleSaveProduct({ ...DRAFT, id: PRODUCT }, CONTEXT))
+
+    expect(error.code).toBe('CONFLICT')
+    expect(error.message).toBe(dictionary[key])
   })
 })
 
@@ -86,12 +111,19 @@ describe('syncProductGrid', () => {
     await expect(handleSyncProductGrid(AXES, CONTEXT)).resolves.toEqual({ created: 4 })
     expect(mocks.ensureSizes).toHaveBeenCalledWith(mocks.db, AXES.sizes)
     expect(mocks.ensureColors).toHaveBeenCalledWith(mocks.db, AXES.colors)
-    expect(mocks.syncGrid).toHaveBeenCalledWith(mocks.db, {
-      productId: PRODUCT,
-      productCode: 'BORSA-01',
-      sizes: SIZES,
-      colors: COLORS,
-    })
+    expect(mocks.syncGrid).toHaveBeenCalledWith(mocks.db, { productId: PRODUCT, sizes: SIZES, colors: COLORS })
+  })
+
+  it.each([
+    ['sku-taken', 'CONFLICT', 'admin.action.skuTaken'],
+    ['not-found', 'NOT_FOUND', 'admin.action.productNotFound'],
+  ] as const)('traduce %s in %s', async (outcome, code, key) => {
+    mocks.syncGrid.mockResolvedValue(outcome)
+
+    const error = await rejectionOf(handleSyncProductGrid(AXES, CONTEXT))
+
+    expect(error.code).toBe(code)
+    expect(error.message).toBe(dictionary[key])
   })
 })
 
@@ -99,6 +131,18 @@ describe('saveProductGrid', () => {
   it('consegna le celle al listino che la griglia ha mostrato', async () => {
     await expect(handleSaveProductGrid(GRID, CONTEXT)).resolves.toEqual({ ok: true })
     expect(mocks.saveGrid).toHaveBeenCalledWith(mocks.db, LIST, GRID.edits)
+  })
+
+  it.each([
+    ['sku-taken', 'CONFLICT', 'admin.action.skuTaken'],
+    ['not-found', 'NOT_FOUND', 'admin.action.stale'],
+  ] as const)('traduce %s in %s', async (outcome, code, key) => {
+    mocks.saveGrid.mockResolvedValue(outcome)
+
+    const error = await rejectionOf(handleSaveProductGrid(GRID, CONTEXT))
+
+    expect(error.code).toBe(code)
+    expect(error.message).toBe(dictionary[key])
   })
 })
 

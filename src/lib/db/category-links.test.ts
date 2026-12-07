@@ -1,4 +1,4 @@
-import { lastCall, rowsHarness } from '@test/helpers/fake-rows'
+import { lastCall, postgresError, rowsHarness } from '@test/helpers/fake-rows'
 import { describe, expect, it } from 'vitest'
 
 import { listCategoryChoices, listCategoryLinks, saveCategoryLinks } from '@/lib/db/category-links'
@@ -48,4 +48,16 @@ describe('saveCategoryLinks', () => {
     expect(calls).toHaveLength(1)
     expect(lastCall(calls).text).toContain('delete from "product_category"')
   })
+
+  it.each([['product_category_product_id_product_id_fk'], ['product_category_category_id_category_id_fk']])(
+    'answers not-found when Postgres refuses %s',
+    async (constraint) => {
+      const { db } = rowsHarness((text) => {
+        if (text.includes('insert into')) throw postgresError('23503', constraint)
+        return []
+      })
+
+      expect(await saveCategoryLinks(db, PRODUCT, [SHOES])).toBe('not-found')
+    },
+  )
 })

@@ -20,7 +20,9 @@ export async function handleSaveProductMeasurements(
   if (input.items.some((item) => item.sizeId !== null && !allowed.has(item.sizeId))) {
     throw new ActionError({ code: 'BAD_REQUEST', message: t('admin.action.sizeUnavailable') })
   }
-  await saveMeasurements(db, input.productId, input.items)
+  if ((await saveMeasurements(db, input.productId, input.items)) === 'not-found') {
+    throw new ActionError({ code: 'NOT_FOUND', message: t('admin.action.productNotFound') })
+  }
   return { ok: true }
 }
 

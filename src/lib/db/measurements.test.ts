@@ -1,4 +1,4 @@
-import { lastCall, rowsHarness } from '@test/helpers/fake-rows'
+import { lastCall, postgresError, rowsHarness } from '@test/helpers/fake-rows'
 import { describe, expect, it } from 'vitest'
 
 import { listMeasurementSizes, listMeasurements, saveMeasurements } from '@/lib/db/measurements'
@@ -60,4 +60,16 @@ describe('saveMeasurements', () => {
     expect(client.transaction).not.toHaveBeenCalled()
     expect(calls).toHaveLength(1)
   })
+
+  it.each([['product_measurement_product_id_product_id_fk'], ['product_measurement_size_id_size_id_fk']])(
+    'answers not-found when Postgres refuses %s',
+    async (constraint) => {
+      const { db } = rowsHarness((text) => {
+        if (text.includes('insert into')) throw postgresError('23503', constraint)
+        return []
+      })
+
+      expect(await saveMeasurements(db, PRODUCT, [{ sizeId: SIZE, kind: 'length', valueMm: 500 }])).toBe('not-found')
+    },
+  )
 })

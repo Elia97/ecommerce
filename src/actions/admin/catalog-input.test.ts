@@ -84,7 +84,6 @@ describe('il payload degli assi', () => {
   it('ripulisce i codici in maiuscolo, toglie quelli vuoti e tiene ognuno una volta sola', () => {
     const parsed = gridAxesSchema.parse({
       productId: PRODUCT,
-      productCode: 'BORSA-01',
       sizes: [' S ', 'M', 's', '  '],
       colors: ['nero'],
     })
@@ -94,7 +93,7 @@ describe('il payload degli assi', () => {
   })
 
   it('rifiuta un prodotto che non è un identificatore', () => {
-    const payload = { productId: 'BORSA-01', productCode: 'BORSA-01', sizes: [], colors: [] }
+    const payload = { productId: 'BORSA-01', sizes: [], colors: [] }
     expect(gridAxesSchema.safeParse(payload).success).toBe(false)
   })
 })

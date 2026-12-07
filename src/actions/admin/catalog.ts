@@ -18,15 +18,27 @@ import {
 } from '@/actions/admin/catalog-input'
 import { t } from '@/actions/admin/fields'
 
+const REFUSALS = {
+  'code-taken': ['CONFLICT', 'admin.action.codeTaken'],
+  'slug-taken': ['CONFLICT', 'admin.action.productSlugTaken'],
+  'sku-taken': ['CONFLICT', 'admin.action.skuTaken'],
+  'not-found': ['NOT_FOUND', 'admin.action.productNotFound'],
+} as const
+
+function refuse(outcome: keyof typeof REFUSALS, message: Parameters<typeof t>[0] = REFUSALS[outcome][1]): never {
+  throw new ActionError({ code: REFUSALS[outcome][0], message: t(message) })
+}
+
 export async function handleSaveProduct(input: ProductPayload, context: AdminContext): Promise<{ id: string }> {
   await assertRole(context.request, ['staff'])
   const { id, ...product } = input
   const db = getDb()
-  if (!id) return { id: await createProduct(db, product) }
-  if (!(await updateProduct(db, id, product))) {
-    throw new ActionError({ code: 'NOT_FOUND', message: t('admin.action.productNotFound') })
+  if (!id) {
+    const created = await createProduct(db, product)
+    return typeof created === 'object' ? created : refuse(created)
   }
-  return { id }
+  const updated = await updateProduct(db, id, product)
+  return updated === 'applied' ? { id } : refuse(updated)
 }
 
 export async function handleSyncProductGrid(
@@ -36,14 +48,15 @@ export async function handleSyncProductGrid(
   await assertRole(context.request, ['staff'])
   const db = getDb()
   const [sizes, colors] = await Promise.all([ensureSizes(db, input.sizes), ensureColors(db, input.colors)])
-  const created = await syncGrid(db, { productId: input.productId, productCode: input.productCode, sizes, colors })
-  return { created }
+  const synced = await syncGrid(db, { productId: input.productId, sizes, colors })
+  return typeof synced === 'object' ? synced : refuse(synced)
 }
 
 export async function handleSaveProductGrid(input: GridPayload, context: AdminContext): Promise<{ ok: true }> {
   await assertRole(context.request, ['staff'])
-  await saveGrid(getDb(), input.priceListId, input.edits)
-  return { ok: true }
+  const saved = await saveGrid(getDb(), input.priceListId, input.edits)
+  if (saved === 'applied') return { ok: true }
+  return saved === 'not-found' ? refuse(saved, 'admin.action.stale') : refuse(saved)
 }
 
 export const saveProduct = defineAdminAction('saveProduct', {

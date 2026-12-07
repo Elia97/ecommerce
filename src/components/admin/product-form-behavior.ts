@@ -23,7 +23,7 @@ type ProductFormPayload = {
   translations: Translation[]
 }
 
-type AxesFormPayload = { productId: string; productCode: string; sizes: string[]; colors: string[] }
+type AxesFormPayload = { productId: string; sizes: string[]; colors: string[] }
 
 function translationOf(block: HTMLElement, locale: Locale): Translation | undefined {
   const translation = {
@@ -58,7 +58,6 @@ export function buildProductPayload(form: HTMLFormElement): ProductFormPayload {
 export function buildAxesPayload(form: HTMLFormElement): AxesFormPayload {
   return {
     productId: readData(form, 'productId'),
-    productCode: readData(form, 'productCode'),
     sizes: parseAxisCodes(fieldValue(form, '[data-axis-field="sizes"]')),
     colors: parseAxisCodes(fieldValue(form, '[data-axis-field="colors"]')),
   }
