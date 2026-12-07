@@ -6,6 +6,7 @@ import { resetRateLimit } from '@/lib/forms/rate-limit'
 
 const SIGN_UP = 'https://example.test/api/auth/sign-up/email'
 const RESEND = 'https://example.test/api/auth/send-verification-email'
+const RESET = 'https://example.test/api/auth/request-password-reset'
 const CLIENT = '203.0.113.10'
 
 function post(url: string, body: unknown): Request {
@@ -34,6 +35,7 @@ describe('screenAuthRequest', () => {
   it.each([
     [SIGN_UP, { token: null }],
     [RESEND, { status: true }],
+    [RESET, { status: true, message: 'If this email exists in our system, check your email for the reset link' }],
   ])('answers %s filled by a bot as if it went through', async (url, answer) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const response = await screenAuthRequest(post(url, { email: 'bot@example.test', [HONEYPOT_FIELD]: 'x' }), CLIENT)
@@ -62,5 +64,10 @@ describe('screenAuthRequest', () => {
     expect(limited?.status).toBe(429)
     expect(await screenAuthRequest(post(RESEND, {}), CLIENT)).toBeNull()
     expect(await screenAuthRequest(post(SIGN_UP, {}), '198.51.100.7')).toBeNull()
+  })
+
+  it('limits the reset request too, which sends an email to whatever address it is given', async () => {
+    for (let i = 0; i < 5; i++) expect(await screenAuthRequest(post(RESET, {}), CLIENT)).toBeNull()
+    expect((await screenAuthRequest(post(RESET, {}), CLIENT))?.status).toBe(429)
   })
 })

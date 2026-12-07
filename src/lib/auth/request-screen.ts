@@ -5,6 +5,10 @@ import { rateLimit } from '@/lib/forms/rate-limit'
 const DROPPED_RESPONSES: Readonly<Record<string, unknown>> = {
   '/api/auth/sign-up/email': { token: null },
   '/api/auth/send-verification-email': { status: true },
+  '/api/auth/request-password-reset': {
+    status: true,
+    message: 'If this email exists in our system, check your email for the reset link',
+  },
 }
 
 async function jsonBody(request: Request): Promise<Record<string, unknown> | null> {

@@ -4,7 +4,7 @@ import { waitUntil } from '@vercel/functions'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 
-import { renderEmailVerification } from '@/lib/auth/account-email'
+import { renderEmailVerification, renderPasswordReset } from '@/lib/auth/account-email'
 import { MIN_PASSWORD_LENGTH } from '@/lib/auth/paths'
 import { DEFAULT_ROLE } from '@/lib/auth/roles'
 import { getDb } from '@/lib/db/client'
@@ -13,6 +13,8 @@ import { SITE } from '@/lib/site'
 import { sendTransactionalEmail } from '@/lib/vendor/brevo'
 
 const VERIFY_TOKEN_TTL_SECONDS = 60 * 60
+
+const RESET_TOKEN_TTL_SECONDS = 60 * 60
 
 // La soglia sotto la quale Better Auth avvisa, senza fermarsi.
 const MIN_SECRET_LENGTH = 32
@@ -40,16 +42,32 @@ export function trustedOrigins(request?: Request): string[] {
   return origins
 }
 
-export async function sendVerificationEmail({ user, url }: { user: { email: string; name: string }; url: string }) {
-  const { subject, html } = renderEmailVerification(url, VERIFY_TOKEN_TTL_SECONDS / 60)
+interface LinkEmail {
+  user: { email: string; name: string }
+  url: string
+}
+
+async function sendAccountEmail(
+  { email, name }: LinkEmail['user'],
+  tag: string,
+  { subject, html }: { subject: string; html: string },
+) {
   const sent = await sendTransactionalEmail({
-    to: [{ email: user.email, name: user.name }],
+    to: [{ email, name }],
     sender: { email: CONTACT_FROM_EMAIL, name: CONTACT_FROM_NAME },
-    tags: ['email-verification'],
+    tags: [tag],
     subject,
     htmlContent: html,
   })
-  if (!sent.ok) console.error('[auth] email-verification email failed:', sent.error)
+  if (!sent.ok) console.error(`[auth] ${tag} email failed:`, sent.error)
+}
+
+export async function sendVerificationEmail({ user, url }: LinkEmail) {
+  await sendAccountEmail(user, 'email-verification', renderEmailVerification(url, VERIFY_TOKEN_TTL_SECONDS / 60))
+}
+
+export async function sendPasswordResetEmail({ user, url }: LinkEmail) {
+  await sendAccountEmail(user, 'password-reset', renderPasswordReset(url, RESET_TOKEN_TTL_SECONDS / 60))
 }
 
 function create() {
@@ -62,6 +80,10 @@ function create() {
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
+      resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
+      sendResetPassword: sendPasswordResetEmail,
+      // Better Auth di default lascia aperte le sessioni esistenti dopo una reimpostazione.
+      revokeSessionsOnPasswordReset: true,
     },
     emailVerification: {
       sendOnSignUp: true,

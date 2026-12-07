@@ -1,0 +1,136 @@
+---
+import HoneypotField from '@/components/forms/honeypot-field.astro'
+import Button from '@/components/ui/button.astro'
+import Container from '@/components/ui/container.astro'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Heading from '@/components/ui/heading.astro'
+import Input from '@/components/ui/input.astro'
+import Section from '@/components/ui/section.astro'
+
+import type { SessionUser } from '@/lib/auth/guard'
+import { safeNextPath } from '@/lib/auth/next-path'
+import { MIN_PASSWORD_LENGTH, RESET_PASSWORD_PATH } from '@/lib/auth/paths'
+import { DEFAULT_LOCALE } from '@/lib/site'
+
+import { account } from '@/i18n/account'
+import { localizedHref } from '@/i18n/href'
+import { useTranslations } from '@/i18n/translate'
+
+interface Props {
+  user: SessionUser | null
+}
+
+const { user } = Astro.props
+const locale = Astro.currentLocale ?? DEFAULT_LOCALE
+const t = useTranslations(locale, account)
+const landing = safeNextPath(Astro.url.searchParams.get('next'), Astro.url.origin, localizedHref(locale, '/'))
+const failures = {
+  'data-msg-invalid': t('account.signInError'),
+  'data-msg-unverified': t('account.signInUnverified'),
+  'data-msg-too-many': t('account.tooManyRequests'),
+  'data-msg-error': t('account.genericError'),
+}
+const textLink = 'focus-ring w-fit text-sm underline underline-offset-4 hover:text-primary'
+const feedback = 'text-sm empty:sr-only'
+---
+
+<Section spacing="compact">
+  <Container>
+    {
+      user ? (
+        <div data-signed-in data-msg-error={t('account.signOutError')} class="flex max-w-xl flex-col gap-6">
+          <Heading as="h1" size="h2">
+            {t('account.signedInTitle')}
+          </Heading>
+          <p class="text-muted-foreground">{t('account.signedInAs').replace('{email}', user.email)}</p>
+          <div class="flex flex-wrap gap-3">
+            <Button as="a" href={landing} size="lg">
+              {t('account.continue')}
+            </Button>
+            <Button type="button" variant="outline" size="lg" data-sign-out>
+              {t('account.signOut')}
+            </Button>
+          </div>
+          <p data-feedback role="alert" class:list={[feedback, 'text-destructive']} />
+        </div>
+      ) : (
+        <div class="grid gap-14 md:grid-cols-2 md:gap-16">
+          <section aria-labelledby="sign-in-title" class="flex flex-col gap-6">
+            <Heading as="h1" id="sign-in-title" size="h2">
+              {t('account.signInTitle')}
+            </Heading>
+            <form data-sign-in data-landing={landing} {...failures} class="flex flex-col gap-5">
+              <Field>
+                <FieldLabel for="sign-in-email">{t('account.emailLabel')}</FieldLabel>
+                <Input
+                  id="sign-in-email"
+                  type="email"
+                  name="email"
+                  required
+                  autocomplete="username"
+                  spellcheck="false"
+                />
+              </Field>
+              <Field>
+                <FieldLabel for="sign-in-password">{t('account.passwordLabel')}</FieldLabel>
+                <Input
+                  id="sign-in-password"
+                  type="password"
+                  name="password"
+                  required
+                  autocomplete="current-password"
+                />
+              </Field>
+              <p data-feedback role="alert" class:list={[feedback, 'text-destructive']} />
+              <Button type="submit" size="lg" class="w-full sm:w-fit">
+                {t('account.signInSubmit')}
+              </Button>
+              <a href={localizedHref(locale, RESET_PASSWORD_PATH)} class={textLink}>
+                {t('account.forgotPassword')}
+              </a>
+            </form>
+          </section>
+          <section aria-labelledby="sign-up-title" class="flex flex-col gap-6">
+            <Heading as="h2" id="sign-up-title" size="h2">
+              {t('account.signUpTitle')}
+            </Heading>
+            <p class="text-muted-foreground">{t('account.signUpIntro')}</p>
+            <form data-sign-up data-landing={landing} data-msg-sent={t('account.signUpSent')} {...failures} class="flex flex-col gap-5">
+              <HoneypotField />
+              <Field>
+                <FieldLabel for="sign-up-name">{t('account.nameLabel')}</FieldLabel>
+                <Input id="sign-up-name" type="text" name="name" required maxlength="120" autocomplete="name" />
+              </Field>
+              <Field>
+                <FieldLabel for="sign-up-email">{t('account.emailLabel')}</FieldLabel>
+                <Input id="sign-up-email" type="email" name="email" required autocomplete="username" spellcheck="false" />
+              </Field>
+              <Field>
+                <FieldLabel for="sign-up-password">{t('account.passwordLabel')}</FieldLabel>
+                <Input
+                  id="sign-up-password"
+                  type="password"
+                  name="password"
+                  required
+                  minlength={String(MIN_PASSWORD_LENGTH)}
+                  autocomplete="new-password"
+                  aria-describedby="sign-up-password-hint"
+                />
+                <p id="sign-up-password-hint" class="text-muted-foreground text-sm">
+                  {t('account.passwordHint')}
+                </p>
+              </Field>
+              <p data-feedback role="status" class={feedback} />
+              <Button type="submit" size="lg" class="w-full sm:w-fit">
+                {t('account.signUpSubmit')}
+              </Button>
+              <a href={localizedHref(locale, '/privacy')} class={textLink}>
+                {t('account.privacyLink')}
+              </a>
+            </form>
+          </section>
+        </div>
+      )
+    }
+  </Container>
+</Section>

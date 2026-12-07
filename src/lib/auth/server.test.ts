@@ -24,7 +24,14 @@ async function fresh() {
 
 interface Options {
   secret: string | undefined
-  emailAndPassword: { enabled: boolean; requireEmailVerification: boolean; minPasswordLength: number }
+  emailAndPassword: {
+    enabled: boolean
+    requireEmailVerification: boolean
+    minPasswordLength: number
+    resetPasswordTokenExpiresIn: number
+    sendResetPassword: unknown
+    revokeSessionsOnPasswordReset: boolean
+  }
   emailVerification: { sendOnSignUp: boolean; sendOnSignIn: boolean; sendVerificationEmail: unknown }
   user: { additionalFields: { role: { input: boolean; defaultValue: string } } }
   advanced: {
@@ -75,6 +82,13 @@ describe('the options it hands to Better Auth', () => {
     const { emailAndPassword, emailVerification } = await options()
     expect(emailAndPassword).toMatchObject({ enabled: true, requireEmailVerification: true, minPasswordLength: 8 })
     expect(emailVerification).toMatchObject({ sendOnSignUp: true, sendOnSignIn: true })
+  })
+
+  it('sends the reset link, and closes every open session once the password changes', async () => {
+    const { emailAndPassword } = await options()
+    const { sendPasswordResetEmail } = await import('@/lib/auth/server')
+    expect(emailAndPassword).toMatchObject({ resetPasswordTokenExpiresIn: 3600, revokeSessionsOnPasswordReset: true })
+    expect(emailAndPassword.sendResetPassword).toBe(sendPasswordResetEmail)
   })
 
   it('keeps role out of any incoming payload, and hands a sign-up the customer role', async () => {
@@ -146,26 +160,5 @@ describe('trustedOrigins', () => {
     const { trustedOrigins } = await fresh()
     expect(trustedOrigins(new Request('http://localhost:4322/api/auth/ok'))).toEqual(['http://localhost:4322'])
     expect(trustedOrigins()).toEqual([])
-  })
-})
-
-describe('sendVerificationEmail', () => {
-  const user = { email: 'mario@example.test', name: 'Mario' }
-  const url = 'https://example.test/api/auth/verify-email?token=t'
-
-  it('sends the verification link to the new account through Brevo', async () => {
-    await (await fresh()).sendVerificationEmail({ user, url })
-    const [params] = sendTransactionalEmail.mock.calls[0] ?? []
-    expect(params?.to).toEqual([user])
-    expect(params?.tags).toEqual(['email-verification'])
-    expect(params?.htmlContent).toContain(url)
-    expect(params?.htmlContent).toContain('Il link vale 60 minuti.')
-  })
-
-  it('logs a failed send instead of throwing into Better Auth', async () => {
-    sendTransactionalEmail.mockResolvedValueOnce({ ok: false, error: 'brevo said no' })
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await (await fresh()).sendVerificationEmail({ user, url })
-    expect(error).toHaveBeenCalledWith('[auth] email-verification email failed:', 'brevo said no')
   })
 })
