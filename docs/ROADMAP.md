@@ -155,7 +155,7 @@ Checklist:
 dipende da: 2.1
 
 Il pannello riservato allo staff per prodotti, listini e categorie, nel layout del pannello
-estratto da `src/layouts/admin.astro` di oguns sul guscio del documento di vetrina: pagine a
+estratto da oguns sul guscio del documento di vetrina: pagine a
 caricamento completo, azioni nel registro di `src/actions/index.ts` e testi nei dizionari di
 dominio. Le impostazioni di oguns — il messaggio della topbar, i prodotti in evidenza, le FAQ — sono
 scelte del cliente e restano dei progetti.
