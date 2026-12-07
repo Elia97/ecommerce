@@ -8,7 +8,7 @@ function create(url: string) {
   return drizzle(neon(url), { schema })
 }
 
-type Db = ReturnType<typeof create>
+export type Db = ReturnType<typeof create>
 
 let db: Db | undefined
 
