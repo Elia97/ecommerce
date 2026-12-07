@@ -291,9 +291,9 @@ percorso del gate di officina pretende per saltare in CI la suite intera.
 `getAuth()` di `src/lib/auth/server.ts` costruisce Better Auth alla prima chiamata, con
 `drizzleAdapter` sulle quattro tabelle di `src/lib/db/schema/auth.ts`, e
 `src/pages/api/auth/[...all].ts` gli passa ogni richiesta sotto `/api/auth/`, resa a richiesta.
-Prima la filtra `src/lib/auth/request-screen.ts`: l'iscrizione e il nuovo invio della verifica hanno
-il honeypot e il rate limit dei form, e una richiesta scartata riceve la stessa risposta di una
-accolta.
+Prima la filtra `src/lib/auth/request-screen.ts`: l'iscrizione, il nuovo invio della verifica e la
+richiesta del link di reimpostazione hanno il honeypot e il rate limit dei form, e una richiesta
+scartata riceve la stessa risposta di una accolta.
 
 - **Il ruolo.** `user.role` è uno di `ROLES` in `src/lib/auth/roles.ts`, `staff` o `customer`.
   L'iscrizione non lo scrive: Better Auth lo dichiara con `input: false`, e un `role` nel corpo
@@ -302,8 +302,19 @@ accolta.
 - **La guardia.** `requireRole()` di `src/lib/auth/guard.ts` protegge una pagina resa a richiesta:
   un visitatore senza sessione va a `/accedi`, con il percorso di partenza in `next`, e un ruolo
   fuori dall'elenco riceve 403. `assertRole()` protegge un'azione, e solleva `UNAUTHORIZED` o
-  `FORBIDDEN` con i testi del dizionario `src/i18n/account/`. Le pagine di accesso arrivano con la
-  Milestone 1, sotto-task 1.3.
+  `FORBIDDEN` con i testi del dizionario `src/i18n/account/`.
+- **Le pagine.** `/accedi` porta l'accesso e l'iscrizione, `/reimposta-password` la richiesta del
+  link e, con il `token` che il link porta, la password nuova; i componenti stanno in
+  `src/components/account/`, e i form parlano con `/api/auth/` da `account-behavior.ts`. Sono rese
+  a richiesta, quindi fuori da `ClientRouter` e con la CSP dei soli loro script
+  (`docs/guides/deploy-ops.md` § Content-Security-Policy), e `pnpm smoke:prod` le visita come ogni
+  pagina con `prerender = false`; stanno in `NOINDEX_PATHS`. Il ritorno dopo l'accesso, e dopo la
+  conferma dell'email, è il `next` di `requireRole()` passato da `safeNextPath()` di
+  `src/lib/auth/next-path.ts`: un indirizzo esterno, un protocollo relativo o un percorso che il
+  parser normalizza in `//` lasciano la home.
+- **La reimpostazione.** La mail sta accanto a quella di verifica e parte allo stesso modo; il link
+  vale un'ora, una volta sola, e la password nuova chiude ogni sessione aperta. A chi chiede il link
+  la pagina risponde uguale che l'indirizzo esista o no.
 - **La verifica dell'email.** Nessuna sessione si apre prima: un accesso con l'email non
   verificata la rimanda. La mail sta in `src/lib/auth/account-email.ts`, sul layout di
   `src/lib/emails/layout.ts`, e non in `src/emails/`: la chiama Better Auth da `src/lib/`, che

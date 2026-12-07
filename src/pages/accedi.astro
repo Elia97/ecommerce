@@ -1,0 +1,25 @@
+---
+import SignInPage from '@/components/account/sign-in-page.astro'
+
+import MainLayout from '@/layouts/main.astro'
+
+import { currentUser } from '@/lib/auth/guard'
+
+import { account } from '@/i18n/account'
+import { useTranslations } from '@/i18n/translate'
+
+export const prerender = false
+
+const t = useTranslations(Astro.currentLocale, account)
+const user = await currentUser(Astro.request)
+---
+
+<MainLayout title={t('account.signInTitle')}>
+  <SignInPage user={user} />
+</MainLayout>
+
+<script>
+  import { bindAccount } from '@/components/account/account-behavior'
+
+  bindAccount()
+</script>

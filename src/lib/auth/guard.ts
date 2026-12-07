@@ -7,7 +7,7 @@ import { getAuth } from '@/lib/auth/server'
 import { account } from '@/i18n/account'
 import { useTranslations } from '@/i18n/translate'
 
-interface SessionUser {
+export interface SessionUser {
   id: string
   email: string
   name: string
