@@ -32,3 +32,14 @@ export function journalTags(): string[] {
   const journal: { entries: { tag: string }[] } = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8'))
   return journal.entries.map((entry) => entry.tag)
 }
+
+export function checkNames(table: Table) {
+  return getTableConfig(table).checks.map((c) => c.name)
+}
+
+export function latestMigrationWith(marker: string): string | undefined {
+  return migrations()
+    .map(([, text]) => text)
+    .reverse()
+    .find((migration) => migration.includes(marker))
+}
