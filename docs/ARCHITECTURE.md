@@ -12,8 +12,9 @@
 - **Politica di scansione**: `src/lib/seo/crawl-policy.ts`, con le sue due liste in `crawl-paths.ts`, è la fonte unica di verità su cosa resta fuori dalla ricerca, letta dal filtro della sitemap, da `robots.txt`, dalla head (il meta `noindex` e gli hreflang) e dal middleware. Vedi `docs/guides/seo.md` § Sitemap e robots.
 - **Consenso e analytics**: spenti se non configurati — senza **entrambi** un id di container GTM e un id di sito iubenda il layout non rende nessun CMP, nessun tag e nessun cookie. Accenderli non richiede nessuna modifica alla CSP: gli host di GTM, GA4 e iubenda stanno già in `src/lib/csp/directives.ts`. Un tag che il cliente aggiunge dopo, dal pannello GTM, può invece caricare host che lì non ci sono: la tabella tag → host sta nella guida. Vedi `docs/guides/deploy-ops.md` § Tracciamento e Consent Mode v2.
 - **Regione delle funzioni**: `fra1` (`vercel.json`). Lasciata vuota, Vercel usa `iad1` e ogni rotta SSR e ogni azione attraversano l'Atlantico due volte.
-- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce c'è il livello dati, mentre utenti, catalogo, ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati e l'autenticazione con i ruoli, mentre le pagine di accesso, catalogo, ordini e back-office non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
 - **Database**: Postgres su [Neon](https://neon.tech), con `drizzle-orm` sul driver `neon-http` e le migrazioni di `drizzle-kit`. `drizzle-orm` fra le dipendenze accende `features.database` di officina, e con lei le verifiche di `doctor` sugli script `db:*`, su `drizzle.config.ts`, sui workflow e su `DATABASE_URL` in `env.schema`. Vedi § Il livello dati.
+- **Autenticazione**: [Better Auth](https://www.better-auth.com) ospitato dal progetto, con email e password, la verifica dell'email obbligatoria e un ruolo per utente. `better-auth` fra le dipendenze accende `features.auth` di officina, e con lei la verifica di `doctor` su `BETTER_AUTH_SECRET` in `env.schema`. Vedi § L'autenticazione.
 
 ## Il rapporto con vetrina
 
@@ -127,7 +128,7 @@ copie che divergono.
 | Form, Astro Action, email | `src/actions/**`, `src/emails/**`, `src/lib/emails/**`, `src/lib/forms/**`, `src/lib/vendor/**` | `forms-agent` | `forms-email.md` |
 | Prerender e SSR, immagini, animazioni, bundle | `astro.config.mjs`, `src/lib/motion/**`, `prerender` | `perf-rendering-agent` | `rendering-performance.md` |
 | Vercel, variabili d'ambiente, deploy, consenso, CSP | `vercel.json`, `scripts/vercel-ignore-build.sh`, `src/middleware.ts`, `src/lib/csp/**`, `src/lib/consent/**`, `src/lib/analytics/**`, `src/lib/legal/**` | `ops-agent` | `deploy-ops.md` |
-| Livello dati, schema e migrazioni | `src/lib/db/**`, `drizzle/**`, `drizzle.config.ts` | `general-purpose` | — |
+| Livello dati, schema e migrazioni, autenticazione | `src/lib/db/**`, `drizzle/**`, `drizzle.config.ts`, `src/lib/auth/**`, `src/pages/api/auth/**` | `general-purpose` | — |
 | Nessuno dei precedenti | refactor generico, tooling | `general-purpose` | — |
 
 La regola per un dominio nuovo: **la machinery va nella cartella del suo dominio; la configurazione
@@ -258,8 +259,8 @@ agenti verticali» di `metodo.md`, nel plugin.
 
 `getDb()` di `src/lib/db/client.ts` apre il client alla prima chiamata, con `DATABASE_URL`, l'indirizzo
 con pooling, e senza quella si ferma invece di restituire un client rotto. Lo schema sta in
-`src/lib/db/schema/`, un file per area, riuniti in `schema` da `index.ts`; nel template è vuoto, e
-le tabelle arrivano con le funzionalità che le chiedono, a cominciare da quelle dell'autenticazione.
+`src/lib/db/schema/`, un file per area, riuniti in `schema` da `index.ts`; nel template ci sono le
+tabelle dell'autenticazione, in `auth.ts`, e le altre arrivano con le funzionalità che le chiedono.
 
 Le migrazioni stanno in `drizzle/`, scritte da `pnpm db:generate`, e le applica `pnpm db:migrate`
 con l'indirizzo diretto, `DATABASE_URL_UNPOOLED`, che `drizzle.config.ts` preferisce a quello con
@@ -284,3 +285,37 @@ driver finto, `src/lib/db/schema/index.test.ts` sulla forma dello schema e delle
 database, e `test/integration/` contro il branch della corsa, con l'indirizzo in
 `TEST_DATABASE_URL`. `pnpm test:integration` lancia solo questi ultimi, ed è lo script che il
 percorso del gate di officina pretende per saltare in CI la suite intera.
+
+## L'autenticazione
+
+`getAuth()` di `src/lib/auth/server.ts` costruisce Better Auth alla prima chiamata, con
+`drizzleAdapter` sulle quattro tabelle di `src/lib/db/schema/auth.ts`, e
+`src/pages/api/auth/[...all].ts` gli passa ogni richiesta sotto `/api/auth/`, resa a richiesta.
+Prima la filtra `src/lib/auth/request-screen.ts`: l'iscrizione e il nuovo invio della verifica hanno
+il honeypot e il rate limit dei form, e una richiesta scartata riceve la stessa risposta di una
+accolta.
+
+- **Il ruolo.** `user.role` è uno di `ROLES` in `src/lib/auth/roles.ts`, `staff` o `customer`.
+  L'iscrizione non lo scrive: Better Auth lo dichiara con `input: false`, e un `role` nel corpo
+  della richiesta viene ignorato. Ogni utente nasce `customer`; un altro ruolo lo assegna lo staff,
+  con una scrittura sul database, finché il pannello non ne avrà una sua.
+- **La guardia.** `requireRole()` di `src/lib/auth/guard.ts` protegge una pagina resa a richiesta:
+  un visitatore senza sessione va a `/accedi`, con il percorso di partenza in `next`, e un ruolo
+  fuori dall'elenco riceve 403. `assertRole()` protegge un'azione, e solleva `UNAUTHORIZED` o
+  `FORBIDDEN` con i testi del dizionario `src/i18n/account/`. Le pagine di accesso arrivano con la
+  Milestone 1, sotto-task 1.3.
+- **La verifica dell'email.** Nessuna sessione si apre prima: un accesso con l'email non
+  verificata la rimanda. La mail sta in `src/lib/auth/account-email.ts`, sul layout di
+  `src/lib/emails/layout.ts`, e non in `src/emails/`: la chiama Better Auth da `src/lib/`, che
+  § Stratificazione dei sorgenti tiene foglia. Parte con Brevo dopo la risposta, con `waitUntil` di
+  `@vercel/functions`: rispondere dopo l'invio direbbe, con il tempo, quali email sono registrate.
+- **Il segreto.** `BETTER_AUTH_SECRET` firma le sessioni. In produzione `authSecret()` rifiuta un
+  segreto sotto i 32 caratteri, dove Better Auth si limita a un avviso, e su Vercel la variabile si
+  crea Plain (`README.md` § Alla creazione).
+- **Le origini.** Better Auth accetta solo le richieste da `SITE_URL` e dagli host del deploy
+  Vercel, `VERCEL_URL`, `VERCEL_BRANCH_URL` e `VERCEL_PROJECT_PRODUCTION_URL`; in sviluppo anche
+  dall'origine della richiesta, su qualunque porta.
+
+Le prove: i test di unità accanto a ogni modulo, `src/lib/db/schema/auth.test.ts` che confronta le
+tabelle con quelle che Better Auth si aspetta, e `test/integration/auth.test.ts`, che sul branch
+della corsa iscrive un utente con `role: 'staff'` nel corpo e trova un `customer` senza sessione.
