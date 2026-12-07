@@ -29,38 +29,177 @@
 
 | # | Milestone | Fase | gg | Status |
 |---|---|:-:|:-:|---|
-| 1 | \<nome> | 1 | \<n> | 🔲 planned |
-| | **TOTALE** | | **\<n>** | |
+| 1 | Dati e utenti | 1 | 1,5 | 🔲 planned |
+| 2 | Catalogo, ordini e back-office | 1 | 2,5 | 🔲 planned |
+| | **TOTALE** | | **4** | |
 
 <!-- Legenda: 🔲 planned (non ancora seminata) · 🟡 seeded (issue aperte su GitHub) · 🟢 done (Milestone GitHub chiusa) -->
 
+Lavoro interno sul template, non preventivato a un cliente: la stima serve a ordinare, non a
+fatturare. Lo strato si estrae da oguns, dove esiste già: si porta la parte generica, senza dati,
+testi né scelte del cliente, e si aggancia alla base di vetrina. Le funzionalità con logica sono
+stimate a giudizio; ordini e listini toccano il denaro, dove «plausibile» e «corretto» si
+assomigliano, e lì la stima della Milestone 2 è meno affidabile.
+
 ## Dipendenze
 
-<!-- Quale milestone non può partire prima di quale, e perché: è ciò che rende difendibile l'ordine
-delle fasi quando il cliente chiede di anticipare qualcosa. -->
+Le due milestone poggiano sui punti di aggancio di vetrina (Milestone 2 di `Elia97/vetrina`), già
+scesi qui con l'allineamento.
 
 ```text
-1 (<nome>)
- └→ …
+1 (Dati e utenti)
+ └→ 2 (Catalogo, ordini e back-office): il pannello chiede l'accesso con i ruoli (1.3), e catalogo
+    e ordini il livello dati (1.1)
 ```
 
-## Milestone 1 — \<nome>
+Dentro la Milestone 1, la 1.2 e la 1.3 vengono dopo la 1.1, e la 1.4 dopo la 1.3. Dentro la
+Milestone 2, la 2.4 viene dopo le migrazioni della 2.1 e della 2.3, e la 2.6 per ultima.
 
-**Fonte:** \<template `<nome-template>` | bespoke>
+## Milestone 1 — Dati e utenti
+
+**Fonte:** bespoke
 **GitHub Milestone:** non ancora seminata
-**Fase 1** · **\<n> gg**
+**Fase 1** · **1,5 gg**
 
-<!-- Da una a tre frasi: che cosa esiste alla fine della milestone che prima non c'era. Uno stato
-del mondo, non un elenco di attività. -->
+Un progetto nato dal template ha un database Neon con Drizzle, provato in CI su un branch suo per
+ogni corsa, e utenti con ruoli che entrano con email e password e la reimpostano da soli.
 
 | Sotto-task | Issue |
 |---|---|
-| \<titolo del sotto-task, in forma Conventional Commit> | — |
+| feat(database): il livello dati su Neon con Drizzle e i test a tre livelli | — |
+| ci(database): un branch Neon per corsa nella CI e le migrazioni al deploy, come chiede officina 0.12.0 | #3 |
+| feat(auth): Better Auth con i ruoli | — |
+| feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno | — |
 
-### 1.1 \<titolo del sotto-task, in forma Conventional Commit>
+### 1.1 feat(database): il livello dati su Neon con Drizzle e i test a tre livelli
 
-<!-- Da una a tre frasi di ambito, che diventano la prosa della issue. Sotto il titolo possono stare
-le righe `dipende da: 1.<k>` e `✅ già fatto in #<PR>`. -->
+Il client Neon, lo schema Drizzle e le migrazioni in `drizzle/`, estratti da `src/lib/db/` di oguns
+senza le tabelle del cliente. `features.database` di officina si accende dalla dipendenza
+`drizzle-orm`, e `officina doctor` ne chiede i requisiti.
 
 Checklist:
-- [ ] \<voce verificabile>
+- [ ] `src/lib/db/` con il client e lo schema di base, `drizzle.config.ts` e gli script `db:*`
+- [ ] l'applicazione usa la connection string con pooling, le migrazioni quella diretta
+- [ ] i test a tre livelli, come in oguns
+- [ ] `docs/ARCHITECTURE.md` descrive il livello dati e le regole delle migrazioni
+
+### 1.2 ci(database): un branch Neon per corsa nella CI e le migrazioni al deploy, come chiede officina 0.12.0
+
+dipende da: 1.1
+
+La ricetta del README di officina, già adottata in `ci.yml` di oguns: ogni corsa migra un branch Neon
+suo, figlio di un branch `test` vuoto, e il deploy applica le migrazioni prima di `vercel build`. Qui
+si decide anche quale progetto Neon usa la CI del template, che è un repository pubblico.
+
+Checklist:
+- [ ] la scelta del progetto Neon della CI del template, o delle corse senza test di integrazione
+- [ ] `ci.yml` e `deploy.yml` sulla ricetta di officina
+- [ ] il README, § Alla creazione, dice che cosa prepara chi apre un progetto su Neon e su GitHub
+- [ ] `officina doctor` non segnala niente sui workflow
+
+### 1.3 feat(auth): Better Auth con i ruoli
+
+dipende da: 1.1
+
+Better Auth ospitato dal progetto, con `drizzleAdapter` sulle tabelle di autenticazione e un campo
+`role` che l'iscrizione non può scrivere. Il ruolo di default è quello del cliente; gli altri li
+assegna lo staff.
+
+Checklist:
+- [ ] lo schema di autenticazione fra le migrazioni del progetto
+- [ ] i ruoli e la guardia delle pagine e delle azioni riservate
+- [ ] la verifica dell'email obbligatoria, con le mail sul layout condiviso di `src/lib/emails/`
+- [ ] `features.auth` di officina senza lacune in `doctor`
+
+### 1.4 feat(auth): l'accesso e la reimpostazione della password, con il ritorno solo a un percorso interno
+
+dipende da: 1.3
+
+Le pagine di accesso e di reimpostazione della password, rese a richiesta e a caricamento completo,
+fuori da `ClientRouter`, perché la CSP delle pagine a richiesta regge solo così. Dopo l'accesso si
+torna alla pagina di partenza solo se è un percorso interno.
+
+Checklist:
+- [ ] `/accedi` e `/reimposta-password`, con i testi nei dizionari di dominio
+- [ ] il percorso di ritorno rifiuta indirizzi esterni e protocolli relativi
+- [ ] lo smoke delle pagine rese a richiesta le copre
+
+## Milestone 2 — Catalogo, ordini e back-office
+
+**Fonte:** bespoke
+**GitHub Milestone:** non ancora seminata
+**Fase 1** · **2,5 gg**
+
+Un progetto nato dal template ha un catalogo con listini, categorie e misure, ordini con i loro
+corrieri, e un pannello in cui lo staff li gestisce, con una sola migrazione di base da cui partire.
+
+| Sotto-task | Issue |
+|---|---|
+| feat(database): catalogo, listini, categorie e misure | — |
+| feat(admin): il pannello del catalogo, con i testi nei dizionari | — |
+| feat(admin): ordini e corrieri | — |
+| refactor(database): una sola migrazione di base | — |
+| docs: i passi dei progetti con database nel README | — |
+| docs(roadmap): riporta docs/ROADMAP.md all'impalcatura vuota | — |
+
+### 2.1 feat(database): catalogo, listini, categorie e misure
+
+Il modello del catalogo di oguns senza le scelte del cliente: prodotti e varianti, listini,
+categorie e tipi di misura, con le loro letture e scritture in `src/lib/db/`.
+
+Checklist:
+- [ ] lo schema del catalogo e le sue migrazioni
+- [ ] le letture e le scritture del catalogo, con i test
+- [ ] niente mercati, magazzini né integrazioni di oguns
+
+### 2.2 feat(admin): il pannello del catalogo, con i testi nei dizionari
+
+dipende da: 2.1
+
+Il pannello riservato allo staff per prodotti, listini, categorie e impostazioni: pagine a
+caricamento completo, azioni nel registro di `src/actions/index.ts` e testi nei dizionari di
+dominio.
+
+Checklist:
+- [ ] le pagine di `/admin` per il catalogo, protette dalla guardia dei ruoli
+- [ ] le azioni del pannello nel registro delle azioni, con i test
+- [ ] i testi del pannello nei dizionari, non nel markup
+
+### 2.3 feat(admin): ordini e corrieri
+
+dipende da: 2.1
+
+Gli ordini e le loro transizioni di stato, i corrieri con il link di tracciamento, e le pagine del
+pannello che li gestiscono. Senza carrello, checkout né pagamenti, che restano dei progetti.
+
+Checklist:
+- [ ] lo schema degli ordini e dei corrieri e le transizioni di stato, con i test
+- [ ] le pagine del pannello per ordini e corrieri
+
+### 2.4 refactor(database): una sola migrazione di base
+
+dipende da: 2.1, 2.3
+
+Le migrazioni scritte durante la milestone diventano una sola, la base da cui un progetto nuovo
+parte.
+
+Checklist:
+- [ ] `drizzle/` contiene una sola migrazione, generata dallo schema finale
+
+### 2.5 docs: i passi dei progetti con database nel README
+
+Il README dice che cosa fa chi apre un progetto con database: il progetto Neon e la sua region,
+le variabili su Vercel, il primo utente dello staff.
+
+Checklist:
+- [ ] README, § Alla creazione, con i passi del database e dell'autenticazione
+
+### 2.6 docs(roadmap): riporta docs/ROADMAP.md all'impalcatura vuota
+
+dipende da: 2.1, 2.2, 2.3, 2.4, 2.5
+
+La roadmap di costruzione del template non scende nei progetti: torna all'impalcatura vuota da cui
+ogni progetto scrive la sua.
+
+Checklist:
+- [ ] `docs/ROADMAP.md` uguale all'impalcatura di vetrina
