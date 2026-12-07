@@ -63,6 +63,22 @@ commerciale: brief, decisioni, stima e verbali stanno nel sistema; qui si scrive
 5. Nessuna riga di codice applicativo e niente `bootstrap-github.sh`: lo scaffold resta com'è, e il
    ruleset che quello script installa rifiuterebbe i commit diretti su `main` della fase di piano.
 
+**Il database.** Ogni corsa della CI migra un branch Neon suo, e il deploy migra la produzione
+prima della build (`docs/ARCHITECTURE.md` § Il livello dati). Chi apre il progetto prepara:
+
+- su Neon, il progetto del cliente, con un branch `test` vuoto, genitore dei branch delle corse,
+  che nessuno migra mai, e una chiave dell'API limitata a quel progetto: crea e cancella i suoi
+  branch;
+- su GitHub, la chiave nel segreto `NEON_API_KEY`, con `gh secret set NEON_API_KEY`, e l'id del
+  progetto nella variabile `NEON_PROJECT_ID`, con `gh variable set NEON_PROJECT_ID --body <id>`. La
+  chiave **non** va fra i segreti di Dependabot, che la passerebbe al codice di ogni aggiornamento:
+  le sue PR, come quelle da un fork, saltano i test d'integrazione;
+- l'environment `production`, in Settings → Environments, con il segreto `PRODUCTION_DATABASE_URL`,
+  l'indirizzo diretto alla produzione, senza pooler, e le regole di deploy ristrette a `main` e ai
+  tag di release: senza regole lo legge un job su qualunque branch.
+
+Su Vercel la chiave delle migrazioni non serve: l'applicazione legge `DATABASE_URL`, con pooling.
+
 ### Al cancello
 
 6. Se il committente è un'agenzia e la sua organizzazione ha i ruleset sui repository privati

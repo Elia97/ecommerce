@@ -24,9 +24,34 @@ jobs:
       pull-requests: read
       statuses: read
     steps:
+      - name: Branch Neon della corsa
+        id: neon
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          [ -n "$NEON_API_KEY" ] || exit 0
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "expires=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: neondatabase/create-branch-action@v6
+        id: branch
+        if: steps.neon.outputs.enabled == 'true'
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          parent_branch: test
+          branch_name: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          expires_at: ${{ steps.neon.outputs.expires }}
       - uses: Elia97/officina/actions/ci@v0.22.0
         with:
           e2e: 'true'
+          migrate: db:migrate
+          database-url: ${{ steps.branch.outputs.db_url }}
+      - uses: neondatabase/delete-branch-action@v3
+        if: always() && steps.branch.outputs.branch_id != ''
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: ${{ steps.branch.outputs.branch_id }}
+          api_key: ${{ secrets.NEON_API_KEY }}
 
   fallow:
     name: fallow (review informativa)

@@ -108,6 +108,13 @@ export default defineConfig({
         access: 'public',
         optional: true,
       }),
+      // Endpoint con pooling e `?sslmode=require`: Neon applica TLS e rifiuta la connessione
+      // senza, e l'endpoint diretto esaurisce le connessioni sotto le funzioni.
+      DATABASE_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
     },
   },
 })
