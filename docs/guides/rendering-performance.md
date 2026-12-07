@@ -15,8 +15,8 @@
   richiesta e, senza `security.allowedDomains`, ripiega su `http://localhost`, che dentro la
   funzione di Vercel non risponde: l'errore arriverebbe con il corpo vuoto
   (`core/errors/default-handler.js`). Resa a richiesta, la 500 passa dal middleware e prende la
-  sua CSP, sta fuori da `ClientRouter` e compare come `NOTE` nel budget di bundle. La 404 resta
-  prerenderizzata: la serve Vercel.
+  sua CSP, sta fuori da `ClientRouter` e il budget di bundle la misura dal manifest della build. La
+  404 resta prerenderizzata: la serve Vercel.
 - **[HARD] Tutto ciò che emette un custom element va nel `<body>`, mai nell'`<head>`** — il caso
   tipico sono Vercel Analytics e Speed Insights (`<vercel-analytics>`,
   `<vercel-speed-insights>`). Un custom element nell'head non è valido, quindi il parser chiude
@@ -29,7 +29,8 @@ Misure sul build del template con Astro 7.2.7, in byte gzip come li conta
 `pnpm perf:bundle`:
 
 - **Il chunk del router pesa 4.762 byte**, 13.922 non compressi: circa due terzi della chiusura
-  statica di `/`, 7.104 byte, che `pnpm run perf:bundle` stampa come 6,9 KB. Il resto sono
+  statica di `/`, 7.104 byte, che `pnpm run perf:bundle` stampa come 7,2 KB perché ci aggiunge lo
+  script di modulo inline del focus, 0,2 KB nella colonna `INLINE`. Il resto sono
   `prefetch` (1.153), `mobile-nav` (941), `binding` (137), `page` (67) e `client` (44).
 - **Il prefetch si conta a parte.** Il router lo importa, ma lo importa anche l'ingresso `page` che
   Astro aggiunge a ogni pagina quando `astro.config.mjs` accende `prefetch`: togliere il router
@@ -56,7 +57,8 @@ porta `[HARD]`:
 
 `pnpm perf:bundle`, che la CI lancia subito dopo la build. Attraversa `dist/client` e per ogni rotta
 emessa misura la **chiusura statica** — i chunk che la pagina raggiunge seguendo solo gli archi
-`import` — in byte gzip, e la confronta col budget della rotta. Un'uscita con codice 1 fa fallire il
+`import`, più gli script di modulo che Astro scrive nell'HTML — in byte gzip, e la confronta col
+budget della rotta. Un'uscita con codice 1 fa fallire il
 job.
 
 - **Statica, non totale.** Un chunk raggiungibile solo tramite `await import()` viene riportato
@@ -74,11 +76,13 @@ job.
   che non emette HTML fa fallire il gate, e anche un `dist/client` vuoto lo fa fallire. Senza quello
   i controlli per rotta fallirebbero verso l'aperto — iterano sulle pagine emesse, quindi non
   misurare niente passerebbe.
-- **Il foglio di stile ha un budget suo**, verificato una volta sola invece che per rotta: è un file
-  condiviso, e addebitarlo a ogni pagina farebbe sembrare che ciascuna lo paghi. Sta nel gate perché
-  è insieme l'asset più pesante consegnato e l'unico che blocca il rendering: l'output di Tailwind
-  cresce una utility alla volta, quindi un progetto scivola verso l'alto senza che nessuna singola
-  modifica sembri costosa. Il suo tetto si alza in `bundle.cssMaxGzip` di `officina.config.ts`.
+- **Il CSS ha un tetto suo per rotta**, `bundle.cssMaxGzip` di `officina.config.ts`, 12 KB gzip di
+  default: la somma dei fogli che la rotta collega, ognuno contato una volta. Il rapporto ha una
+  riga per combinazione di fogli, perché le rotte che collegano gli stessi pesano uguale, e nel
+  template è una sola: `main.css` su tutte le rotte. Sta nel gate perché il foglio è insieme l'asset
+  più pesante consegnato e l'unico che blocca il rendering: l'output di Tailwind cresce una utility
+  alla volta, quindi un progetto scivola verso l'alto senza che nessuna singola modifica sembri
+  costosa.
 - **Il CSS costruito non porta media query in sintassi di intervallo**, come `(width>=40rem)`:
   Safari le legge solo dalla 16.4, e più indietro scarta ogni breakpoint, quindi un sito scritto
   mobile-first si impagina come su un telefono. `check bundle` le boccia, nei fogli di
@@ -87,23 +91,28 @@ job.
   l'`esnext` di Astro, non abbassa niente e toglie anche i prefissi, come `-webkit-backdrop-filter`.
   La base è Safari e iOS 15.4, i primi a leggere `@layer`, con Chrome ed Edge 111 e Firefox 114.
   `astro dev` non minifica: il difetto si vede solo nel CSS costruito.
-- **Le pagine che si sfilano con `prerender = false`** sono fuori dal budget per costruzione (non
-  c'è HTML da misurare) e compaiono in una `NOTE`, non fra i fallimenti. È il prerendering come
-  default a tenere piccolo quel buco: una pagina che semplicemente si dimentica di dichiarare
-  qualcosa resta misurata.
+- **Le pagine che si sfilano con `prerender = false`** non emettono HTML, e il budget le legge dal
+  manifest che Astro scrive in `.vercel/output/_functions`, con gli stessi tetti delle pagine
+  statiche: è così che `/500` compare nel rapporto. Il manifest è un formato interno di Astro, e
+  quando officina non lo riconosce lo dice e fallisce invece di misurare meno.
 
 ### Cosa il budget non vede
 
-Misura i chunk emessi, quindi tutto ciò che non diventa mai un chunk gli è invisibile. Non è un buco
-da tappare — è la forma della misura, e vale la pena conoscerla prima di leggere un rapporto verde
-come «questa pagina è leggera»:
+Misura i chunk emessi e gli script di modulo che Astro elabora e poi scrive nell'HTML invece di farne
+un chunk, perché dopo l'impacchettamento non importano niente e stanno sotto `assetsInlineLimit`:
+nelle pagine statiche i `<script type="module">` senza `src`, nelle rotte rese a richiesta le voci di
+`inlinedScripts` del manifest. Il rapporto ne mostra il gzip nella colonna `INLINE`, già compreso
+nello `STATICO`: lo script del focus su `#main-content` porta 0,2 KB su ogni pagina, e `/500` ne
+porta 1,4. Il resto gli è invisibile. Non è un buco da tappare — è la forma della misura, e vale la
+pena conoscerla prima di leggere un rapporto verde come «questa pagina è leggera»:
 
-- **gli script `is:inline`.** Lo script del tema è inline in ogni pagina e Astro lo passa
+- **gli script `is:inline` classici.** Lo script del tema è inline in ogni pagina e Astro lo passa
   **tale e quale**: non impacchettato, non minificato, commenti compresi. Costa byte a ogni risposta
   HTML e non compare in nessuno dei numeri. Tienilo corto, e nel corpo di uno script `is:inline` non
   scrivere commenti: un fatto che serve va nel frontmatter o in un `{/* … */}` sopra lo script, che
   non arrivano nell'HTML;
-- **il CSS.** Il budget riguarda solo il JavaScript lato client;
+- **il CSS dentro l'HTML.** Il tetto del CSS pesa i fogli che la rotta collega, non i `<style>`
+  della pagina, come i due di `transition:name` qui sopra;
 - **immagini e font.** Lì il peso lo governano `astro:assets` e l'API dei font, non questo.
 
 ### Tenere un modulo condiviso sicuro per il client
@@ -125,7 +134,7 @@ condiviso da entrambe le parti, si divide il file, non il nome.
 
 `output: 'static'` e `trailingSlash: 'never'` sono ciò che rende sensato un audit locale:
 `dist/client` servito piatto è byte per byte quello che serve la CDN. Una pagina sfilata con
-`prerender = false` non lo è, e compare come `NOTE` nel rapporto del budget di bundle.
+`prerender = false` non lo è, e l'audit locale non la vede.
 
 - `pnpm run lhci:local` fa tutto il giro: costruisce con `VERCEL_ENV=production`, si rifiuta di
   proseguire se `robots.txt` non dice `Allow: /`, serve `dist/lh-prod/client` piatto, trova un
@@ -153,10 +162,18 @@ condiviso da entrambe le parti, si divide il file, non il nome.
   attraverso l'interoperabilità e lo preferisce; quel binario legge una user-data-dir Linux come un
   percorso UNC, non risolve `%LOCALAPPDATA%` (da cui percorsi tipo
   `undefined:\Users\undefined\...`), non prende nessun lock e muore con «Unable to connect to
-  Chrome», lasciando dietro cartelle con dei backslash nel nome che poi fanno inciampare `biome ci`.
-  L'indizio nel log è un riferimento a `crashpad\...\file_io_win.cc`. Valida il binario con
-  `--version` prima di usarlo: una cache può contenere build per un'altra architettura (un binario
-  puppeteer `linux_arm-*` è x86-64, e su aarch64 fallisce con `Exec format error`).
+  Chrome». L'indizio nel log è un riferimento a `crashpad\...\file_io_win.cc`. Valida il binario
+  con `--version` prima di usarlo: una cache può contenere build per un'altra architettura (un
+  binario puppeteer `linux_arm-*` è x86-64, e su aarch64 fallisce con `Exec format error`).
+- **Sotto WSL anche un Chrome per Linux lascia cartelle `C:\Users\…\lighthouse.*` nella radice del
+  progetto**, e fanno fallire `biome ci`. La causa è `chrome-launcher` (1.2.2), non Chrome: ricava
+  dal `PATH` la cartella `C:\Users\<utente>\AppData\Local`, ci crea la cartella temporanea e passa
+  a Chrome `--user-data-dir=` convertito con `wslpath -w`; un Chrome per Linux legge quel percorso
+  come relativo e crea il profilo nella cartella corrente. `pnpm run lhci:local` non le lascia più
+  da officina 0.16.0 (officina#111): sotto WSL avvia Chrome da una cartella sotto `$TMPDIR` e la
+  toglie alla fine. `pnpm run lhci <url>` invece non ha quel passaggio, e con un `CHROME_PATH` per
+  Linux le lascia ancora. Quelle già create si trovano con `git status --short --ignored` e si
+  tolgono a mano.
 - **Non lasciare che Lighthouse generi processi sotto WSL.** Un `pnpm` lanciato da lui eredita quel
   `LOCALAPPDATA` fasullo; corepack lo usa come radice della propria cache anche su Linux, non trova
   pnpm, prova a riscaricarlo sotto `/mnt/undefined/...` e muore con `EACCES`. Avvia tu il server e

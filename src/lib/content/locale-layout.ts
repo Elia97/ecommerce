@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE } from '@/lib/site'
 
-export interface ResolvedLocale {
+interface ResolvedLocale {
   resolved: string
   isDefault: boolean
 }

@@ -1,22 +1,54 @@
 import { type ConsentGate, type ConsentPreference, consentGate } from '@/lib/consent/gate'
 
-export interface IubendaCsCallback {
+interface IubendaCsCallback {
   onPreferenceExpressed: (pref: ConsentPreference) => void
   onConsentRead: (pref: ConsentPreference) => void
 }
 
-export interface IubendaCsConfiguration {
+interface IubendaCsBanner {
+  acceptButtonDisplay: boolean
+  rejectButtonDisplay: boolean
+  customizeButtonDisplay: boolean
+  closeButtonDisplay: boolean
+  listPurposes: boolean
+  explicitWithdrawal: boolean
+  position:
+    | 'float-top-left'
+    | 'float-top-center'
+    | 'float-top-right'
+    | 'float-bottom-left'
+    | 'float-bottom-center'
+    | 'float-bottom-right'
+    | 'float-center'
+    | 'top'
+    | 'bottom'
+}
+
+interface IubendaCsConfiguration {
   siteId: number
   cookiePolicyId: number
   lang: string
   consentOnContinuedBrowsing: boolean
   perPurposeConsent: boolean
+  localConsentDomainExact: boolean
   floatingPreferencesButtonDisplay: boolean
   cookiePolicyUrl?: string
   privacyPolicyUrl?: string
   cookiePolicyInOtherWindow: boolean
   privacyPolicyInOtherWindow: boolean
+  banner: IubendaCsBanner
   callback: IubendaCsCallback
+}
+
+// iubenda non fonde questo blocco con il banner del pannello; i bottoni valgono false di default.
+const BANNER: IubendaCsBanner = {
+  acceptButtonDisplay: true,
+  rejectButtonDisplay: true,
+  customizeButtonDisplay: true,
+  closeButtonDisplay: false,
+  listPurposes: true,
+  explicitWithdrawal: true,
+  position: 'float-bottom-center',
 }
 
 /** [HARD] Con `floatingPreferencesButtonDisplay` a false, il
@@ -35,6 +67,9 @@ export function buildCsConfiguration(opts: {
     lang: opts.lang,
     consentOnContinuedBrowsing: false,
     perPurposeConsent: true,
+    // Di default iubenda scrive il cookie sul dominio padre, che su *.vercel.app è un suffisso
+    // pubblico: il browser lo scarta e la scelta non resta salvata.
+    localConsentDomainExact: true,
     floatingPreferencesButtonDisplay: false,
     // Senza questi due URL la CMP apre le policy in un iframe verso www.iubenda.com, che
     // `frame-src` non permette: il pannello resta vuoto e solo la console lo dice.
@@ -42,6 +77,7 @@ export function buildCsConfiguration(opts: {
     ...(opts.privacyPolicyUrl === '' ? {} : { privacyPolicyUrl: opts.privacyPolicyUrl }),
     cookiePolicyInOtherWindow: true,
     privacyPolicyInOtherWindow: true,
+    banner: BANNER,
     callback: {
       // onConsentRead porta la preferenza salvata quando si torna sul sito;
       // onPreferenceExpressed scatta solo su una scelta nuova.

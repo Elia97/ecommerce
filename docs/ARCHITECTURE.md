@@ -61,6 +61,7 @@ src/
     seo/       #   json-ld, crawl-policy, manifest                       machinery
                #   crawl-paths: fuori dalla ricerca, sitemap in più      config
     forms/     #   honeypot, honeypot-schema, rate-limit, form-fields    machinery
+               #   identity-fields: nome, cognome ed email               machinery
     emails/    #   layout: cornice, escapeHtml, detailRow                chrome
     overlay/   #   trap-focus, scroll-lock                               machinery
     motion/    #   ciclo di vita delle animazioni lato client            machinery
@@ -73,6 +74,7 @@ src/
     vendor/    #   client di terze parti (brevo)                         machinery
     schemas/   #   schemi delle content collection                       seed
     site.ts    #   identità del sito, fonte unica                        config
+    site-url.ts #  SITE_URL, il ripiego e il sito in prova               machinery
     company.ts #   soggetto giuridico, fonte unica                       config
     utils.ts   #   cn()                                                  machinery
     contact.ts, homepage.ts # i moduli di dominio dell'esempio svolto    seed
@@ -81,11 +83,12 @@ src/
                #   strings/<lingua>.ts, segments-by-locale.ts            config
   actions/     # l'azione di contatto; gli handler sono esportati per
                #   nome, così l'orchestrazione è testabile               seed
+               #   guards.ts: admitSubmission(), le guardie condivise    machinery
   emails/      # le email delle azioni, una per modulo                   seed
   content/     # dati delle collection                                   example
   assets/      # immagini locali; placeholder.jpg per gen:section        seed
   styles/      # tokens.css — la superficie del rebranding               config
-               #   light, dark, globals                                  machinery
+               #   light, dark, globals, sources                         machinery
   middleware.ts # X-Robots-Tag, e la CSP dell'HTML reso a richiesta      machinery
 test/          # infrastruttura di test, mai inclusa nel bundle          machinery
   stubs/       # i moduli virtuali astro:*, risolti dagli alias di vitest
@@ -170,8 +173,9 @@ sostituisce invece di allungarsi. Ogni altra modifica alla base si fa in vetrina
 template derivato con il cherry-pick.
 
 - **Azioni**: `src/actions/index.ts` è il solo registro, `server`. Un'azione nuova sta in un suo
-  `src/actions/<nome>.ts` e si registra in coda a `server` (`docs/guides/forms-email.md` § Un form
-  nuovo dietro un'azione).
+  `src/actions/<nome>.ts`, nasce da `defineSafeAction` (`src/lib/forms/action-boundary.ts`, che
+  Biome impone al posto del `defineAction` di Astro: `docs/guides/forms-email.md` § Politica d'errore)
+  e si registra in coda a `server` (`docs/guides/forms-email.md` § Un form nuovo dietro un'azione).
 - **Dizionari di dominio**: i testi di un dominio stanno in `src/i18n/<dominio>/<lingua>.ts`,
   raccolti in `src/i18n/<dominio>/index.ts`, accanto ai dizionari del sito e fuori da `strings/`.
   `useTranslations(locale, domain)` li risolve insieme a quelli del sito
@@ -190,7 +194,12 @@ template derivato con il cherry-pick.
   `overlayChrome`, `locales` e `languagePrefetch`, e se quello del derivato non le accetta tutte
   `astro check` si ferma su `main.astro`. La chrome della base resta dov'è, come base del
   cherry-pick, e `.fallowrc.jsonc` la tiene fra gli ingressi: `check:deadcode` non la segnala
-  quando nessuno la importa più.
+  quando nessuno la importa più. Tailwind invece la scansiona ancora, e le sue classi finirebbero
+  nel foglio di ogni pagina: insieme a `chrome.ts` il derivato aggiunge in coda a
+  `src/styles/sources.css` una riga per file, `@source not "../components/layout/header.astro";`,
+  e così per `footer.astro`, `mobile-nav.astro`, `language-switcher.astro` e `nav-link.astro`.
+  `skip-link.astro` e `company-address.astro` restano nella scansione: li montano anche
+  `main.astro` e `contact-details.astro`.
 - **CSP a richiesta**: `src/middleware.ts` scrive la policy nell'HTML di ogni pagina con
   `prerender = false`, sugli script che porta. Una pagina nuova non aggiunge niente
   (`docs/guides/deploy-ops.md` § Content-Security-Policy).

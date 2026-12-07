@@ -5,7 +5,7 @@ const BOTID_PREFIX = '**/149e9513-01fa-4fb0-aad4-566afd725d1b/**'
 
 export const ACTION_PATH = '**/_actions/contact'
 
-export type PageProblem = { kind: 'console' | 'pageerror' | 'csp'; text: string }
+type PageProblem = { kind: 'console' | 'pageerror' | 'csp'; text: string }
 
 // Il `window.fetch` di botid/client/core attende `getChallenge()`, che rigetta se lo script non
 // arriva: su dist/client servito piatto quel percorso è un 404 e il POST all'Action non parte.

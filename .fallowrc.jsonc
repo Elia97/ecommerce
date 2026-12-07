@@ -1,6 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
 
+  // fallow rifiuta il `return` di primo livello nel frontmatter Astro: https://github.com/fallow-rs/fallow/issues/5129
+  "ignorePatterns": ["test/fixtures/rewrite-to-privacy.astro"],
+
   "entry": [
     "src/components/ui/**",
     "src/components/layout/header.astro",
@@ -18,6 +21,9 @@
     { "file": "src/components/ui/section.astro", "exports": ["sectionVariants"] },
     { "file": "src/components/ui/heading.astro", "exports": ["headingVariants"] },
     { "file": "src/components/ui/card/card.astro", "exports": ["cardVariants"] },
+    { "file": "src/components/ui/alert/alert.astro", "exports": ["alertVariants"] },
+    { "file": "src/components/ui/badge.astro", "exports": ["badgeVariants"] },
+    { "file": "src/components/ui/field/field.astro", "exports": ["fieldVariants"] },
     { "file": "src/lib/motion/media-queries.ts", "exports": ["isDesktopViewport", "hasFinePointer"] },
     // Consumati attraverso gli alias di vitest.config.ts, che fallow non traccia.
     {
@@ -33,7 +39,10 @@
         "PUBLIC_IUBENDA_COOKIE_POLICY_IDS"
       ]
     },
-    { "file": "test/stubs/astro-actions.ts", "exports": ["isInputError", "ActionError", "defineAction", "actions"] },
+    {
+      "file": "test/stubs/astro-actions.ts",
+      "exports": ["isInputError", "isActionError", "ActionError", "defineAction", "actions"]
+    },
     { "file": "test/stubs/astro-config-client.ts", "exports": ["i18n"] },
     {
       "file": "test/stubs/astro-i18n.ts",
