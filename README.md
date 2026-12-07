@@ -66,9 +66,12 @@ commerciale: brief, decisioni, stima e verbali stanno nel sistema; qui si scrive
 **Il database.** Ogni corsa della CI migra un branch Neon suo, e il deploy migra la produzione
 prima della build (`docs/ARCHITECTURE.md` § Il livello dati). Chi apre il progetto prepara:
 
-- su Neon, il progetto del cliente, con un branch `test` vuoto, genitore dei branch delle corse,
-  che nessuno migra mai, e una chiave dell'API limitata a quel progetto: crea e cancella i suoi
-  branch;
+- su Neon, il progetto del cliente, nella regione AWS Europe Central 1 (Francoforte), la stessa di
+  `fra1` in `regions` di `vercel.json`: Neon fissa la regione alla creazione del progetto, e un
+  database lontano dalle funzioni aggiunge il viaggio a ogni query. Se il progetto sposta le
+  funzioni, il database nasce accanto a loro. Nel progetto, un branch `test` vuoto, genitore dei
+  branch delle corse, che nessuno migra mai, e una chiave dell'API limitata a quel progetto: crea e
+  cancella i suoi branch;
 - su GitHub, la chiave nel segreto `NEON_API_KEY`, con `gh secret set NEON_API_KEY`, e l'id del
   progetto nella variabile `NEON_PROJECT_ID`, con `gh variable set NEON_PROJECT_ID --body <id>`. La
   chiave **non** va fra i segreti di Dependabot, che la passerebbe al codice di ogni aggiornamento:
@@ -77,7 +80,30 @@ prima della build (`docs/ARCHITECTURE.md` § Il livello dati). Chi apre il proge
   l'indirizzo diretto alla produzione, senza pooler, e le regole di deploy ristrette a `main` e ai
   tag di release: senza regole lo legge un job su qualunque branch.
 
-Su Vercel la chiave delle migrazioni non serve: l'applicazione legge `DATABASE_URL`, con pooling.
+Su Vercel il database arriva con l'integrazione di Neon, dal Marketplace, collegata a quel
+progetto: inietta `DATABASE_URL`, con pooling, che legge l'applicazione, e `DATABASE_URL_UNPOOLED`,
+diretta, che legge `drizzle-kit`. Per ambiente:
+
+- **Production**: il branch di produzione. Le migrazioni non partono dalla build di Vercel: le
+  applica prima il deploy di release, con `PRODUCTION_DATABASE_URL` dell'environment `production`.
+- **Preview**: con i branch delle preview accesi nell'integrazione, ogni deploy riceve un branch
+  suo, figlio del branch di produzione, con i dati e lo schema di quel momento. Lo schema di una PR
+  che porta una migrazione non arriva alla sua preview finché non c'è la #49; fino ad allora quella
+  PR si prova in locale.
+- **Development**: niente su Vercel. In locale le due variabili stanno in `.env`, come in
+  `.env.example`, e puntano a un branch `dev`, che si migra con `pnpm db:migrate`.
+
+**Il primo utente dello staff.** Ogni utente nasce `customer`, e un ruolo diverso lo assegna solo una
+scrittura sul database (`docs/ARCHITECTURE.md` § L'autenticazione), quindi il primo staff non può
+nominarlo nessuno dal sito. Ci si iscrive dalla pagina `/accedi` della produzione, si conferma
+l'email dal link, e dall'SQL Editor di Neon, sul branch di produzione, si promuove l'account:
+
+```sql
+UPDATE "user" SET role = 'staff' WHERE email = '<email dello staff>';
+```
+
+Le preview nate dopo lo ereditano nel loro branch. Gli altri utenti dello staff si promuovono allo
+stesso modo, finché il pannello non avrà la gestione degli utenti.
 
 **L'autenticazione.** Better Auth firma le sessioni con `BETTER_AUTH_SECRET`
 (`docs/ARCHITECTURE.md` § L'autenticazione): su Vercel, uno per ambiente, generato con
