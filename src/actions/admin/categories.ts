@@ -25,9 +25,9 @@ export async function handleCreateCategory(input: NewCategoryPayload, context: A
 
 export async function handleSaveCategory(input: CategoryPayload, context: AdminContext): Promise<{ ok: true }> {
   await assertRole(context.request, ['staff'])
-  if (!(await saveCategoryTranslations(getDb(), input.id, input.translations))) {
-    throw new ActionError({ code: 'CONFLICT', message: t('admin.action.slugTaken') })
-  }
+  const saved = await saveCategoryTranslations(getDb(), input.id, input.translations)
+  if (saved === 'not-found') throw new ActionError({ code: 'NOT_FOUND', message: t('admin.action.categoryNotFound') })
+  if (saved === 'slug-taken') throw new ActionError({ code: 'CONFLICT', message: t('admin.action.slugTaken') })
   return { ok: true }
 }
 
@@ -36,7 +36,9 @@ export async function handleSaveProductCategories(
   context: AdminContext,
 ): Promise<{ ok: true }> {
   await assertRole(context.request, ['staff'])
-  await saveCategoryLinks(getDb(), input.productId, input.categoryIds)
+  if ((await saveCategoryLinks(getDb(), input.productId, input.categoryIds)) === 'not-found') {
+    throw new ActionError({ code: 'NOT_FOUND', message: t('admin.action.stale') })
+  }
   return { ok: true }
 }
 

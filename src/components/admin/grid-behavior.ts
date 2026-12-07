@@ -1,6 +1,6 @@
 import { createMotionBinding } from '@/lib/motion'
 
-import { readData } from './admin-form'
+import { isToldError, readData } from './admin-form'
 import { parseAmountCents } from './grid-model'
 
 type CellEdit = { variantId: string; sku?: string; amountCents?: number | null }
@@ -116,8 +116,8 @@ async function saveEdits(elements: GridElements, submit: SaveGrid): Promise<void
     if (error) throw error
     for (const [input, sent] of taken) input.defaultValue = sent
     showFeedback(feedback, savedMessage(root, illegible), illegible > 0)
-  } catch {
-    showFeedback(feedback, readData(root, 'i18nFailed'), true)
+  } catch (error) {
+    showFeedback(feedback, isToldError(error) ? error.message : readData(root, 'i18nFailed'), true)
   } finally {
     elements.saving = false
     refresh(elements)

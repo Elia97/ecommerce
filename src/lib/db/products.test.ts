@@ -1,4 +1,4 @@
-import { type Call, lastCall, rowsHarness } from '@test/helpers/fake-rows'
+import { type Call, lastCall, postgresError, rowsHarness } from '@test/helpers/fake-rows'
 import { describe, expect, it } from 'vitest'
 
 import { createProduct, getProduct, listProducts, type ProductTranslationInput, updateProduct } from '@/lib/db/products'
@@ -61,8 +61,10 @@ describe('createProduct', () => {
   it('creates the product unpublished, with its texts and its single variant, in one transaction', async () => {
     const { db, calls, client } = rowsHarness(() => [])
 
-    const id = await createProduct(db, { code: 'tee', position: 0, translations: [IT] })
+    const created = await createProduct(db, { code: 'tee', position: 0, translations: [IT] })
+    const id = typeof created === 'object' ? created.id : ''
 
+    expect(id).not.toBe('')
     expect(client.transaction).toHaveBeenCalledOnce()
     expect(calls[0]?.text).not.toContain('is_published')
     expect(calls[0]?.params).toEqual([id, 'tee', 0])
@@ -90,6 +92,18 @@ describe('createProduct', () => {
 
     expect(callWith(calls, 'product_translation')).toBeUndefined()
   })
+
+  it.each([
+    ['product_code_unique', 'code-taken'],
+    ['product_translation_locale_slug_unique', 'slug-taken'],
+    ['product_variant_sku_unique', 'sku-taken'],
+  ])('answers the conflict when Postgres refuses %s', async (constraint, outcome) => {
+    const { db } = rowsHarness(() => {
+      throw postgresError('23505', constraint)
+    })
+
+    expect(await createProduct(db, { code: 'tee', position: 0, translations: [IT] })).toBe(outcome)
+  })
 })
 
 describe('updateProduct', () => {
@@ -98,13 +112,25 @@ describe('updateProduct', () => {
   it('rewrites the product and upserts its texts', async () => {
     const { db, calls } = rowsHarness(() => [{ id: ID }])
 
-    expect(await updateProduct(db, ID, INPUT)).toBe(true)
+    expect(await updateProduct(db, ID, INPUT)).toBe('applied')
     expect(callWith(calls, 'update "product"')?.params).toEqual(['tee', 2, true, ID])
     expect(callWith(calls, 'on conflict (product_id, locale) do update')).toBeDefined()
   })
 
-  it('answers false for a product that does not exist, or an id that is not a UUID', async () => {
-    expect(await updateProduct(rowsHarness(() => []).db, ID, INPUT)).toBe(false)
-    expect(await updateProduct(rowsHarness(() => []).db, 'tee', INPUT)).toBe(false)
+  it('answers not-found for a product that does not exist, or an id that is not a UUID', async () => {
+    expect(await updateProduct(rowsHarness(() => []).db, ID, { ...INPUT, translations: [] })).toBe('not-found')
+    expect(await updateProduct(rowsHarness(() => []).db, 'tee', INPUT)).toBe('not-found')
+  })
+
+  it.each([
+    ['23505', 'product_code_unique', 'code-taken'],
+    ['23505', 'product_translation_locale_slug_unique', 'slug-taken'],
+    ['23503', 'product_translation_product_id_product_id_fk', 'not-found'],
+  ])('answers %s on %s as %s', async (code, constraint, outcome) => {
+    const { db } = rowsHarness(() => {
+      throw postgresError(code, constraint)
+    })
+
+    expect(await updateProduct(db, ID, INPUT)).toBe(outcome)
   })
 })

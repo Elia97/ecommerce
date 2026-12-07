@@ -1,4 +1,4 @@
-import { lastCall, rowsHarness } from '@test/helpers/fake-rows'
+import { lastCall, postgresError, rowsHarness } from '@test/helpers/fake-rows'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -90,15 +90,26 @@ describe('saveCategoryTranslations', () => {
     expect(lastCall(calls).text).toContain('on conflict (category_id, locale) do update')
   })
 
-  it('answers true when the written rows come back, false when the guard let none through', async () => {
-    expect(await saveCategoryTranslations(rowsHarness(() => [{ category_id: SHOES }]).db, SHOES, [IT])).toBe(true)
-    expect(await saveCategoryTranslations(rowsHarness(() => []).db, SHOES, [IT])).toBe(false)
+  it('answers applied when the written rows come back, slug-taken when the guard let none through', async () => {
+    expect(await saveCategoryTranslations(rowsHarness(() => [{ category_id: SHOES }]).db, SHOES, [IT])).toBe('applied')
+    expect(await saveCategoryTranslations(rowsHarness(() => []).db, SHOES, [IT])).toBe('slug-taken')
+  })
+
+  it.each([
+    ['23505', 'category_translation_locale_slug_unique', 'slug-taken'],
+    ['23503', 'category_translation_category_id_category_id_fk', 'not-found'],
+  ])('answers %s on %s as %s', async (code, constraint, outcome) => {
+    const { db } = rowsHarness(() => {
+      throw postgresError(code, constraint)
+    })
+
+    expect(await saveCategoryTranslations(db, SHOES, [IT])).toBe(outcome)
   })
 
   it('sends nothing when there is no text to write, since a values list cannot be empty', async () => {
     const { db, calls } = rowsHarness(() => [])
 
-    expect(await saveCategoryTranslations(db, SHOES, [])).toBe(true)
+    expect(await saveCategoryTranslations(db, SHOES, [])).toBe('applied')
     expect(calls).toHaveLength(0)
   })
 })

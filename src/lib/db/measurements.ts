@@ -5,6 +5,7 @@ import type { MeasurementKind } from '@/lib/db/measurement-kinds'
 import type { AxisRow } from '@/lib/db/palette'
 import { productVariant, size } from '@/lib/db/schema/catalog'
 import { productMeasurement } from '@/lib/db/schema/measurement'
+import { CONSTRAINT, outcomeOf } from '@/lib/db/violations'
 
 type MeasurementInput = { sizeId: string | null; kind: MeasurementKind; valueMm: number }
 
@@ -49,11 +50,23 @@ function insertStatement(db: Db, productId: string, rows: readonly MeasurementIn
   `)
 }
 
-export async function saveMeasurements(db: Db, productId: string, rows: readonly MeasurementInput[]): Promise<void> {
+export async function saveMeasurements(
+  db: Db,
+  productId: string,
+  rows: readonly MeasurementInput[],
+): Promise<'applied' | 'not-found'> {
   const purge = purgeStatement(db, productId)
   if (rows.length === 0) {
     await purge
-    return
+    return 'applied'
   }
-  await db.batch([purge, insertStatement(db, productId, rows)])
+  try {
+    await db.batch([purge, insertStatement(db, productId, rows)])
+  } catch (error) {
+    return outcomeOf(error, {
+      [CONSTRAINT.productOfMeasurement]: 'not-found',
+      [CONSTRAINT.sizeOfMeasurement]: 'not-found',
+    })
+  }
+  return 'applied'
 }

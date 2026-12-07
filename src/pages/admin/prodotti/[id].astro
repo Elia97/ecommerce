@@ -64,7 +64,6 @@ const title = t('admin.products.pageTitle')
       view.tab === 'axes' && (
         <AxesForm
           productId={product.id}
-          productCode={product.code}
           sizes={view.sizes.map((size) => size.code)}
           colors={view.colors.map((color) => color.code)}
         />

@@ -116,10 +116,10 @@ describe("l'invio fallito", () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('mostra il messaggio di un conflitto così come arriva', async () => {
+  it.each(['CONFLICT', 'NOT_FOUND'])('mostra il messaggio di un %s così come arriva', async (code) => {
     const form = renderForm()
-    const conflict = Object.assign(new Error('Il codice è già in uso.'), { code: 'CONFLICT' })
-    bind(vi.fn<Submit>().mockResolvedValue({ error: conflict }))
+    const refusal = Object.assign(new Error('Il codice è già in uso.'), { code })
+    bind(vi.fn<Submit>().mockResolvedValue({ error: refusal }))
 
     submitForm(form)
 

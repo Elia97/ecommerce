@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.getSession.mockResolvedValue({ user: STAFF })
   mocks.listMeasurementSizes.mockResolvedValue([{ id: SMALL, code: 'S' }])
-  mocks.saveMeasurements.mockResolvedValue(undefined)
+  mocks.saveMeasurements.mockResolvedValue('applied')
 })
 
 describe('saveProductMeasurements', () => {
@@ -61,6 +61,15 @@ describe('saveProductMeasurements', () => {
     expect(error.code).toBe('BAD_REQUEST')
     expect(error.message).toBe(dictionary['admin.action.sizeUnavailable'])
     expect(mocks.saveMeasurements).not.toHaveBeenCalled()
+  })
+
+  it('dice che il prodotto non c’è più quando è stato cancellato nel frattempo', async () => {
+    mocks.saveMeasurements.mockResolvedValue('not-found')
+
+    const error = await rejectionOf(handleSaveProductMeasurements(PAYLOAD, CONTEXT))
+
+    expect(error.code).toBe('NOT_FOUND')
+    expect(error.message).toBe(dictionary['admin.action.productNotFound'])
   })
 })
 

@@ -130,12 +130,14 @@ function setPending(form: HTMLFormElement, pending: boolean): void {
   if (button) button.disabled = pending
 }
 
-function isConflict(error: unknown): error is Error {
-  return error instanceof Error && 'code' in error && error.code === 'CONFLICT'
+const TOLD_CODES: readonly unknown[] = ['CONFLICT', 'NOT_FOUND']
+
+export function isToldError(error: unknown): error is Error {
+  return error instanceof Error && 'code' in error && TOLD_CODES.includes(error.code)
 }
 
 function failureMessage(form: HTMLFormElement, feedback: HTMLElement, error: unknown, payload: unknown): string {
-  if (isConflict(error)) return error.message
+  if (isToldError(error)) return error.message
   if (!isInputError(error) || error.issues.length === 0) return readData(feedback, 'i18nFailed')
   const [first] = placeIssues(form, payload, error.issues as Issue[])
   if (!first) return ''

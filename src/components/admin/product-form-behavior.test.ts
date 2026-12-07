@@ -29,7 +29,7 @@ function renderProduct(id = 'p1'): HTMLFormElement {
 }
 
 function renderAxes(): HTMLFormElement {
-  document.body.innerHTML = `<form data-axes-form data-product-id="p1" data-product-code="OG-1">
+  document.body.innerHTML = `<form data-axes-form data-product-id="p1">
     <textarea data-axis-field="sizes">S, M
 M;L</textarea>
     <textarea data-axis-field="colors"></textarea>
@@ -83,7 +83,6 @@ describe('il payload delle taglie e dei colori', () => {
   it('legge i codici divisi da virgole, punti e virgola o a capo, senza ripetizioni', () => {
     expect(buildAxesPayload(renderAxes())).toEqual({
       productId: 'p1',
-      productCode: 'OG-1',
       sizes: ['S', 'M', 'L'],
       colors: [],
     })

@@ -43,8 +43,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.getSession.mockResolvedValue({ user: STAFF })
   mocks.createCategory.mockResolvedValue(CATEGORY)
-  mocks.saveCategoryTranslations.mockResolvedValue(true)
-  mocks.saveCategoryLinks.mockResolvedValue(undefined)
+  mocks.saveCategoryTranslations.mockResolvedValue('applied')
+  mocks.saveCategoryLinks.mockResolvedValue('applied')
 })
 
 describe('createCategory', () => {
@@ -70,12 +70,21 @@ describe('saveCategory', () => {
   })
 
   it('solleva un conflitto quando uno degli slug è di un’altra categoria, così il form tiene quello che è scritto', async () => {
-    mocks.saveCategoryTranslations.mockResolvedValue(false)
+    mocks.saveCategoryTranslations.mockResolvedValue('slug-taken')
 
     const error = await rejectionOf(handleSaveCategory(TEXTS, CONTEXT))
 
     expect(error.code).toBe('CONFLICT')
     expect(error.message).toBe(dictionary['admin.action.slugTaken'])
+  })
+
+  it('dice che la categoria non c’è più quando è stata cancellata nel frattempo', async () => {
+    mocks.saveCategoryTranslations.mockResolvedValue('not-found')
+
+    const error = await rejectionOf(handleSaveCategory(TEXTS, CONTEXT))
+
+    expect(error.code).toBe('NOT_FOUND')
+    expect(error.message).toBe(dictionary['admin.action.categoryNotFound'])
   })
 })
 
@@ -83,6 +92,15 @@ describe('saveProductCategories', () => {
   it('consegna al prodotto le categorie scelte, nell’ordine in cui arrivano', async () => {
     await expect(handleSaveProductCategories(LINKS, CONTEXT)).resolves.toEqual({ ok: true })
     expect(mocks.saveCategoryLinks).toHaveBeenCalledWith(mocks.db, PRODUCT, [EXTRAS, CATEGORY])
+  })
+
+  it('chiede di ricaricare quando il prodotto o una categoria sono stati cancellati', async () => {
+    mocks.saveCategoryLinks.mockResolvedValue('not-found')
+
+    const error = await rejectionOf(handleSaveProductCategories(LINKS, CONTEXT))
+
+    expect(error.code).toBe('NOT_FOUND')
+    expect(error.message).toBe(dictionary['admin.action.stale'])
   })
 })
 

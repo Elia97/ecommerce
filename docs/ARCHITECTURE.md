@@ -399,6 +399,14 @@ da fuori. Gli schemi stanno accanto, in `*-input.ts`, e i loro messaggi, come og
 pannello, nel dizionario di dominio `src/i18n/admin/`. I form parlano con le azioni dagli script dei
 loro componenti in `src/components/admin/` e, salvato, ricaricano la pagina con `?salvato`.
 
+Uno scrittore di `src/lib/db/` che può urtare un vincolo risponde con un esito invece di lasciar
+risalire l'errore: `'code-taken'`, `'slug-taken'`, `'sku-taken'`, `'not-found'`. Dove un'istruzione
+sola può guardare prima, come `takenSlugs` delle categorie, lo fa; in un `db.batch`, che è una
+transazione, l'esito si legge dall'errore di Postgres con `outcomeOf()` di `violations.ts`, che
+conosce i vincoli per nome e rilancia quelli che lo scrittore non nomina. L'azione traduce l'esito
+in `CONFLICT` o `NOT_FOUND` con un testo del dizionario, e il pannello mostra il testo di tutti e
+due; ogni altro errore resta il 500 generico di `guardHandler`.
+
 Restano ai progetti le giacenze, le foto, i contenuti e i prodotti correlati della scheda, le
 impostazioni del negozio e la gestione degli utenti: un ruolo `staff` si assegna ancora sul
 database.

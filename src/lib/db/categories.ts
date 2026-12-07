@@ -4,6 +4,7 @@ import type { Db } from '@/lib/db/client'
 import { category } from '@/lib/db/schema/catalog'
 import type { Locale } from '@/lib/db/schema/columns'
 import { categoryTranslation } from '@/lib/db/schema/taxonomy'
+import { CONSTRAINT, outcomeOf } from '@/lib/db/violations'
 
 export type CategoryTranslationInput = { locale: Locale; name: string; description: string | null; slug: string }
 
@@ -59,15 +60,15 @@ export async function saveCategoryTranslations(
   db: Db,
   categoryId: string,
   translations: readonly CategoryTranslationInput[],
-): Promise<boolean> {
-  if (translations.length === 0) return true
+): Promise<'applied' | 'slug-taken' | 'not-found'> {
+  if (translations.length === 0) return 'applied'
   const incoming = sql.join(
     translations.map(
       (row) => sql`(${row.locale}::text, ${row.name}::text, ${row.description}::text, ${row.slug}::text)`,
     ),
     sql`, `,
   )
-  const { rows } = await db.execute(sql`
+  const written = db.execute(sql`
     insert into ${categoryTranslation} (category_id, locale, name, description, slug)
     select ${categoryId}::uuid, incoming.locale, incoming.name, incoming.description, incoming.slug
     from (values ${incoming}) as incoming(locale, name, description, slug)
@@ -76,5 +77,12 @@ export async function saveCategoryTranslations(
     set name = excluded.name, description = excluded.description, slug = excluded.slug
     returning category_id
   `)
-  return rows.length > 0
+  try {
+    return (await written).rows.length > 0 ? 'applied' : 'slug-taken'
+  } catch (error) {
+    return outcomeOf(error, {
+      [CONSTRAINT.categorySlug]: 'slug-taken',
+      [CONSTRAINT.categoryOfTranslation]: 'not-found',
+    })
+  }
 }

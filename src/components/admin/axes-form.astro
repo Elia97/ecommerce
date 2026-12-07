@@ -9,12 +9,11 @@ import { useTranslations } from '@/i18n/translate'
 
 interface Props {
   productId: string
-  productCode: string
   sizes: string[]
   colors: string[]
 }
 
-const { productId, productCode, sizes, colors } = Astro.props
+const { productId, sizes, colors } = Astro.props
 const t = useTranslations(Astro.currentLocale, admin)
 ---
 
@@ -24,7 +23,7 @@ const t = useTranslations(Astro.currentLocale, admin)
     <CardDescription as="p">{t('admin.axes.description')}</CardDescription>
   </CardHeader>
   <CardContent>
-    <form data-axes-form data-product-id={productId} data-product-code={productCode} class="flex flex-col gap-4">
+    <form data-axes-form data-product-id={productId} class="flex flex-col gap-4">
       <div class="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel for="sizes">{t('admin.axes.sizes')}</FieldLabel>

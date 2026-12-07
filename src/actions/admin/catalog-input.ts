@@ -58,7 +58,6 @@ const axisCodes = z.array(z.string()).transform(normalizeCodes)
 
 export const gridAxesSchema = z.object({
   productId: z.uuid(),
-  productCode: filled,
   sizes: axisCodes,
   colors: axisCodes,
 })
