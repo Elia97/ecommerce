@@ -29,8 +29,8 @@
 
 | # | Milestone | Fase | gg | Status |
 |---|---|:-:|:-:|---|
-| 1 | Dati e utenti | 1 | 1,5 | 🟡 seeded |
-| 2 | Catalogo, ordini e back-office | 1 | 2,5 | 🔲 planned |
+| 1 | Dati e utenti | 1 | 1,5 | 🟢 done |
+| 2 | Catalogo, ordini e back-office | 1 | 2,5 | 🟡 seeded |
 | | **TOTALE** | | **4** | |
 
 <!-- Legenda: 🔲 planned (non ancora seminata) · 🟡 seeded (issue aperte su GitHub) · 🟢 done (Milestone GitHub chiusa) -->
@@ -53,7 +53,8 @@ scesi qui con l'allineamento.
 ```
 
 Dentro la Milestone 1, la 1.2 viene dopo la 1.1, e la 1.3 dopo la 1.2. Dentro la
-Milestone 2, la 2.4 viene dopo le migrazioni della 2.1 e della 2.3, e la 2.6 per ultima.
+Milestone 2, la 2.3 viene dopo il pannello della 2.2, la 2.4 dopo le migrazioni della 2.1 e della
+2.3, e la 2.6 per ultima.
 
 ## Milestone 1 — Dati e utenti
 
@@ -123,7 +124,7 @@ Checklist:
 ## Milestone 2 — Catalogo, ordini e back-office
 
 **Fonte:** bespoke
-**GitHub Milestone:** non ancora seminata
+**GitHub Milestone:** #2 (https://github.com/Elia97/ecommerce/milestone/2)
 **Fase 1** · **2,5 gg**
 
 Un progetto nato dal template ha un catalogo con listini, categorie e misure, ordini con i loro
@@ -131,12 +132,12 @@ corrieri, e un pannello in cui lo staff li gestisce, con una sola migrazione di 
 
 | Sotto-task | Issue |
 |---|---|
-| feat(database): catalogo, listini, categorie e misure | — |
-| feat(admin): il pannello del catalogo, con i testi nei dizionari | — |
-| feat(admin): ordini e corrieri | — |
-| refactor(database): una sola migrazione di base | — |
-| docs: i passi dei progetti con database nel README | — |
-| docs(roadmap): riporta docs/ROADMAP.md all'impalcatura vuota | — |
+| feat(database): catalogo, listini, categorie e misure | #37 |
+| feat(admin): il pannello del catalogo, con i testi nei dizionari | #38 |
+| feat(admin): ordini e corrieri | #39 |
+| refactor(database): una sola migrazione di base | #40 |
+| docs: i passi dei progetti con database nel README | #41 |
+| docs(roadmap): riporta docs/ROADMAP.md all'impalcatura vuota | #42 |
 
 ### 2.1 feat(database): catalogo, listini, categorie e misure
 
@@ -147,29 +148,38 @@ Checklist:
 - [ ] lo schema del catalogo e le sue migrazioni
 - [ ] le letture e le scritture del catalogo, con i test
 - [ ] niente mercati, magazzini né integrazioni di oguns
+- [ ] niente attributi né contenuti del cliente: `WEAPON_TYPES`, i testi e i richiami di prodotto
 
 ### 2.2 feat(admin): il pannello del catalogo, con i testi nei dizionari
 
 dipende da: 2.1
 
-Il pannello riservato allo staff per prodotti, listini, categorie e impostazioni: pagine a
+Il pannello riservato allo staff per prodotti, listini e categorie, nel layout del pannello
+estratto da `src/layouts/admin.astro` di oguns sul guscio del documento di vetrina: pagine a
 caricamento completo, azioni nel registro di `src/actions/index.ts` e testi nei dizionari di
-dominio.
+dominio. Le impostazioni di oguns — il messaggio della topbar, i prodotti in evidenza, le FAQ — sono
+scelte del cliente e restano dei progetti.
 
 Checklist:
+- [ ] il layout del pannello, con la navigazione fra le sue pagine
 - [ ] le pagine di `/admin` per il catalogo, protette dalla guardia dei ruoli
 - [ ] le azioni del pannello nel registro delle azioni, con i test
 - [ ] i testi del pannello nei dizionari, non nel markup
 
 ### 2.3 feat(admin): ordini e corrieri
 
-dipende da: 2.1
+dipende da: 2.1, 2.2
 
 Gli ordini e le loro transizioni di stato, i corrieri con il link di tracciamento, e le pagine del
-pannello che li gestiscono. Senza carrello, checkout né pagamenti, che restano dei progetti.
+pannello che li gestiscono. Senza carrello, checkout né pagamenti, che restano dei progetti: dello
+schema di oguns salgono le righe, gli indirizzi, i totali in centesimi, il corriere con il codice di
+tracciamento e le transizioni; restano fuori le colonne di pagamento, IVA, magazzino e integrazioni,
+e gli stati legati al pagamento (`held`, `refunded`, `declined`) li aggiunge il progetto con il
+checkout.
 
 Checklist:
 - [ ] lo schema degli ordini e dei corrieri e le transizioni di stato, con i test
+- [ ] niente colonne né stati del pagamento, dell'IVA, del magazzino o delle integrazioni
 - [ ] le pagine del pannello per ordini e corrieri
 
 ### 2.4 refactor(database): una sola migrazione di base
@@ -181,14 +191,20 @@ parte.
 
 Checklist:
 - [ ] `drizzle/` contiene una sola migrazione, generata dallo schema finale
+- [ ] la migrazione comincia con `SET LOCAL lock_timeout`, che `pnpm db:generate` non scrive e
+      `src/lib/db/schema/index.test.ts` pretende
 
 ### 2.5 docs: i passi dei progetti con database nel README
 
-Il README dice che cosa fa chi apre un progetto con database: il progetto Neon e la sua region,
-le variabili su Vercel, il primo utente dello staff.
+`README.md` § Alla creazione ha già i passi del database su Neon e su GitHub e quelli
+dell'autenticazione, scritti con la 1.1 e la 1.2. Mancano la region del progetto Neon, accanto a
+`fra1` delle funzioni, le variabili del database su Vercel e il primo utente dello staff, che nessuno
+staff può promuovere: ogni utente nasce `customer`.
 
 Checklist:
-- [ ] README, § Alla creazione, con i passi del database e dell'autenticazione
+- [ ] la region del progetto Neon, accanto alla regione delle funzioni in `vercel.json`
+- [ ] le variabili del database su Vercel, per ambiente
+- [ ] come nasce il primo utente dello staff
 
 ### 2.6 docs(roadmap): riporta docs/ROADMAP.md all'impalcatura vuota
 
