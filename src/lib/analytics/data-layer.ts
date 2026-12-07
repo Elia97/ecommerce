@@ -1,7 +1,7 @@
 // Il contratto dello snippet GTM: finché il container non si carica, la coda è un array
 // normale che viene riprodotto al caricamento, quindi un push prima del consenso è sicuro.
 
-export type DataLayerEvent = Record<string, unknown>
+type DataLayerEvent = Record<string, unknown>
 
 declare global {
   interface Window {

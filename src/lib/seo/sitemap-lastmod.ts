@@ -5,7 +5,7 @@ import { crawlPathname } from './crawl-policy'
 
 export type GitRunner = (args: readonly string[]) => string
 
-export type LastmodSources = (pathname: string) => readonly string[] | undefined
+type LastmodSources = (pathname: string) => readonly string[] | undefined
 
 const PAGE_SOURCES: Readonly<Record<string, readonly string[]>> = {
   '/': ['src/pages/index.astro', 'src/content/homepage'],

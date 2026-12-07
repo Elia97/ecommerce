@@ -2,7 +2,7 @@ import { PUBLIC_GTM_ID, PUBLIC_IUBENDA_SITE_ID } from 'astro:env/client'
 
 import { iubendaPolicyId } from '@/lib/legal/policy-id'
 
-export interface TrackingConfig {
+interface TrackingConfig {
   gtmId: string
   iubendaSiteId: string
   cookiePolicyId: string

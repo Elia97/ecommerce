@@ -29,14 +29,22 @@ La produzione esce **solo da un tag di release**, mai da un push su `main`:
   prima del primo tag di release non esiste nessun deployment di produzione: vale la pena saperlo
   prima di promettere un link a un cliente.
 - Il deploy di produzione è `.github/workflows/deploy.yml`: fa il checkout del **tag** rilasciato
-  (non di quello che `main` punta in quel momento), poi `pnpm run check:placeholders` →
-  `pnpm run ci` → `vercel pull --prod` → `pnpm run check:placeholders --env` → `vercel build --prod`
-  → `vercel deploy --prebuilt --prod` → `pnpm smoke:prod`.
+  (non di quello che `main` punta in quel momento), poi il controllo che il tag installi la stessa
+  versione di `@elia97/officina` dell'action → `pnpm run check:placeholders` → `vercel pull --prod`
+  → `pnpm run check:placeholders --env` → `vercel build --prod` → `vercel deploy --prebuilt --prod`
+  → `pnpm smoke:prod`. Sul tag non gira `pnpm run ci`: il cancello è a monte, nel ruleset di `main`
+  (§ La catena dei gate).
 - **Ha due punti d'ingresso e una strada sola.** `release-please.yml` lo chiama su un tag nuovo;
   Actions → Deploy → *Run workflow* lo lancia a mano, e un input vuoto significa il tag più recente.
   Il bottone si usa quando la produzione va ricostruita senza una modifica al codice: un segreto
   ruotato, una policy iubenda ripubblicata, un ritorno a un tag più vecchio. Rifiuta un riferimento
   che non sia un tag, così un lancio a mano non può spedire in silenzio un branch.
+- **Il tag e l'action devono portare la stessa versione di officina.** Lanciato a mano, `deploy.yml`
+  — e con lui la versione dell'action `deploy` — viene dal ramo scelto in «Use workflow from», mentre
+  il pacchetto `@elia97/officina` viene dal lockfile del tag: se le due versioni differiscono l'action
+  si ferma prima di ogni altro passo. Un tag più vecchio si rideploya quindi scegliendo **quel tag**
+  sia in «Use workflow from» sia nell'input, così workflow e lockfile sono gli stessi della release;
+  in alternativa si fa una release nuova che porti la versione di officina dell'action.
 - Il job è subordinato a `check-vercel-secrets`: se `VERCEL_TOKEN`, `VERCEL_ORG_ID` o
   `VERCEL_PROJECT_ID` non ci sono, emette un avviso e si salta — un progetto appena creato non fa
   mai fallire la CI solo perché non è ancora collegato a Vercel. I due id vengono dal collegamento
@@ -85,13 +93,12 @@ regione della funzione.
 
 ## La catena dei gate
 
-Otto gate, e ognuno copre un momento che gli altri non coprono:
+Sette gate, e ognuno copre un momento che gli altri non coprono:
 
 | Gate | Dove | Copre |
 |---|---|---|
-| il check obbligatorio `ci` | ruleset di `main`, da `scripts/bootstrap-github.sh` | tutto ciò che atterra su `main` |
-| `pnpm run ci` | job `deploy`, sul tag | ciò che parte dal tag |
-| `pnpm run check:placeholders` | job `deploy`, prima di `pnpm run ci` e dopo `vercel pull` | i segnaposto del template nei sorgenti e nell'ambiente di produzione |
+| il check obbligatorio `ci` | ruleset di `main`, da `scripts/bootstrap-github.sh` | tutto ciò che atterra su `main`, e quindi ciò che parte dal tag |
+| `pnpm run check:placeholders` | job `deploy`, subito dopo l'installazione e dopo `vercel pull` | i segnaposto del template nei sorgenti e nell'ambiente di produzione |
 | `pnpm perf:bundle` | `ci.yml`, dopo la build | il JavaScript client per rotta, il foglio di stile e le sue media query |
 | `pnpm run check:links` | `ci.yml`, dopo la build | i link interni della build: nessuno porta a `#` o a una pagina che non esiste |
 | `pnpm run check:secrets` | `ci.yml`, dopo la build con i canary | le chiavi server e secret di `env.schema`: nessuna finisce nei file di `dist/client` |
@@ -131,18 +138,26 @@ e di chi rivede.
 che dei segnaposto è fatto, e fallirebbe sempre. Nel job `deploy` gira due volte. Subito dopo
 l'installazione legge `src/lib/site.ts`, `src/lib/company.ts` e i dizionari di `src/i18n/strings/`,
 e ferma il deploy in pochi secondi su ogni segnaposto, con file e riga. Dopo `vercel pull` legge
-l'ambiente di produzione e si ferma se `CONTACT_FROM_EMAIL`, `CONTACT_FROM_NAME` o
-`CONTACT_TO_EMAIL` mancano o portano un segnaposto, perché allora varrebbero i default di
-`astro.config.mjs`. Il redirect di `vercel.json` non lo guarda: lo lega già a `SITE.url`
-`src/vercel-redirects.test.ts`, dentro `pnpm run ci`.
+l'ambiente di produzione e si ferma se `CONTACT_FROM_EMAIL`, `CONTACT_FROM_NAME`, `CONTACT_TO_EMAIL`
+o `SITE_URL` mancano o portano un segnaposto, perché allora varrebbero i default di
+`astro.config.mjs` e di `src/lib/site-url.ts`: l'elenco lo dichiara `placeholders.contactEnvKeys` in
+`officina.config.ts`. Il ripiego di `SITE_URL` sta in `site-url.ts` e non in `site.ts` proprio
+perché il primo controllo non lo legga: un sito in prova va in produzione senza dominio. Il redirect
+di `vercel.json` non lo guarda nessuno dei due: `src/vercel-redirects.test.ts`, dentro `pnpm run ci`,
+verifica che riconosca il `www` della sua stessa destinazione, e il dominio lì si cambia a mano al
+passaggio al dominio.
 
 ⚠️ **Restano due derivati senza gate, e per la stessa ragione.** La roadmap contro le issue di
 GitHub vuole la rete, quindi vive dentro `/metodo:milestone` in rilettura e non nel gate. La stima sta nel
 sistema, fuori dal repo, quindi su un clone pulito non esiste: un gate che la guardasse passerebbe in
 CI per assenza, che è il modo peggiore di passare.
 
-- **`pnpm run ci` sul tag non è ridondante.** `vercel build` è `astro build`: non verifica nessun
-  tipo e non esegue nessun test.
+- **Sul tag non gira nessun controllo statico né test.** `vercel build` è `astro build`: non
+  verifica nessun tipo e non esegue nessun test. Il cancello è il ruleset di `main`: PR obbligatoria,
+  check `ci` verde e branch aggiornato prima del merge, quindi l'albero che riceve il tag è quello già
+  provato sulla PR. Un push diretto su `main`, che il ruleset accetta solo con `ADMIN_BYPASS=1`, come
+  su questo template, arriva al tag e in produzione senza passare da nessun cancello: dopo un push
+  del genere, `pnpm run ci` si lancia a mano prima di unire la release PR.
 - **I confini sono dentro `pnpm run ci`, non solo in CI.** Erano un gate remoto che falliva su un
   branch verde in locale: adesso spostare codice fra le zone di `.fallowrc.jsonc` si scopre subito.
   In `ci.yml` resta `fallow review`, che è informativo ed esce sempre 0, e sta in un job suo:
@@ -151,8 +166,7 @@ CI per assenza, che è il modo peggiore di passare.
   request, quindi quello più esposto, e il default del repository vale solo finché nessuno lo
   cambia dalle impostazioni: la riga nel file no.
 - **`ci.yml` gira solo sulle pull request.** Il ruleset vuole il branch aggiornato prima del merge,
-  quindi dopo lo squash `main` ha l'albero già provato sulla PR, e la produzione rilancia
-  `pnpm run ci` sul tag. Nemmeno le cache valgono una corsa su `main`, misurato sulle corse di
+  quindi dopo lo squash `main` ha l'albero già provato sulla PR. Nemmeno le cache valgono una corsa su `main`, misurato sulle corse di
   vetrina: senza lo store pnpm, setup-node e l'installazione durano quanto con lo store ripristinato,
   e `playwright install --with-deps` gira comunque per i pacchetti di sistema, quindi la cache del
   browser fa risparmiare pochi secondi.
@@ -349,6 +363,14 @@ Conseguenze che vale la pena dichiarare apertamente:
   `frame-src` non lo permette, il pannello resta vuoto e a dirlo è solo la console (verificato il
   2026-09-16). iubenda chiede che la pagina collegata non usi cookie non tecnici — quella del
   template è statica e non ne usa.
+- **Il banner lo configura il codice, non il pannello.** Il template carica `iubenda_cs.js` con una
+  `_iub.csConfiguration` propria, e iubenda non la fonde con il banner salvato nel pannello: quello
+  vale solo per lo snippet che il pannello genera. Senza un blocco `banner` i bottoni del primo
+  livello sono spenti e resta la sola X, che chiude senza registrare un rifiuto
+  ([guida avanzata di iubenda](https://www.iubenda.com/en/help/1205-how-to-configure-your-cookie-solution-advanced-guide-2/)).
+  `buildCsConfiguration()` accende quindi «Accetta», «Rifiuta» e «Personalizza», con lo stesso peso
+  come chiedono le linee guida del Garante del 2021, elenca le finalità e spegne la X. Colori, logo
+  o una posizione diversa da `float-bottom-center` un progetto li aggiunge lì, non nel pannello.
 - **Due cose le decide il pannello di iubenda, non questo codice.** Le finalità le porta la cookie
   policy: se dichiara solo cookie tecnici, `_iub.csPurposes` resta `[1]`, non c'è nessun consenso da
   chiedere e **non compare nessun banner**, per quanto il sito sia configurato bene. E su un piano
@@ -466,6 +488,22 @@ sull'ambiente `production`. Si conferma con `pnpm smoke:prod` contro l'apice.
 `dependabot/**`, e non serve nessuna PR. Gli host di preview sono in noindex per la regola di
 `vercel.json`; si conferma con `curl -sI https://<preview>.vercel.app/ | grep -i x-robots-tag`.
 
+**Mettere online un sito in prova** — un progetto può andare in produzione prima del suo dominio,
+sull'indirizzo `*.vercel.app` del progetto. Su Vercel si impostano `SITE_URL` con quell'indirizzo,
+per Production e anche per Preview, e `STAGING_EMAIL_RECIPIENTS` con gli indirizzi o i domini di chi
+collauda. Finché l'host di `SITE_URL` è `*.vercel.app` (`isStagingSite()` in `src/lib/site-url.ts`)
+il sito è **in prova**: `src/lib/vendor/brevo.ts` manda le mail solo ai destinatari dell'elenco e
+scarta gli altri con un log `[brevo]` e un esito `skipped`, quindi il form riesce anche per chi
+collauda fuori elenco; e non scrive niente nella lista dei contatti di Brevo. Canonical, sitemap,
+`robots.txt`, OG e JSON-LD puntano all'indirizzo di Vercel, e il `noindex` della regola di
+`vercel.json` su `*.vercel.app` copre anche la produzione.
+
+**Passare al dominio** — dominio aggiunto in Vercel e HTTPS emesso, si cambia `SITE_URL` nel valore
+del dominio e si rilancia il deploy di produzione: il sito esce dalla prova, le mail vanno a chiunque,
+i contatti si scrivono, e il `noindex` smette da solo perché l'host non è più `*.vercel.app`. Il
+codice non si tocca, tranne il redirect `www` di `vercel.json` (§ Checklist per il go-live, punto 2).
+`STAGING_EMAIL_RECIPIENTS` si può togliere: fuori dalla prova non la legge nessuno.
+
 **Tornare indietro** — vedi sotto.
 
 ## Rollback
@@ -481,7 +519,8 @@ La produzione è viva e rotta:
 
 La promozione riusa la vecchia build così com'è. Quando la correzione è *fuori* dal codice — una
 variabile d'ambiente corretta, una policy ripubblicata — quella build va rifatta: Actions → Deploy →
-*Run workflow*, indicando il tag da ricostruire. Stessi gate, quindi una ricostruzione non può
+*Run workflow*, scegliendo il tag da ricostruire sia in «Use workflow from» sia nell'input
+(§ Modello di deploy). Stessi gate, quindi una ricostruzione non può
 spedire qualcosa che la strada della release avrebbe preso.
 
 ## Variabili d'ambiente
@@ -521,6 +560,11 @@ spedire qualcosa che la strada della release avrebbe preso.
 - **Un URL del sito letto dall'ambiente prende `||`, non `??`.** Una stringa vuota è un valore, quindi
   `??` la lascia passare e Astro fa fallire la build con «Invalid URL»; `||` ricade sul valore
   letterale di ripiego.
+- **`SITE_URL` si legge dall'ambiente del processo, non da `.env`.** Astro valuta `astro.config.mjs`
+  prima di copiare `.env` in `process.env`, che fa solo all'inizio della build: un `SITE_URL` scritto
+  in `.env` darebbe `site` al ripiego e le pagine al valore del file, senza nessun errore. Su Vercel
+  e nel job di deploy l'ambiente c'è dall'inizio; in locale si passa alla shell,
+  `SITE_URL=https://… pnpm run build`.
 - **Una cache di build pnpm parziale su Vercel si manifesta come instabilità inspiegabile**: una
   preview che fallisce con «Rollup failed to resolve tslib» e che un nuovo deploy sistema.
   `VERCEL_FORCE_NO_BUILD_CACHE` sul progetto è la cura brutale; una volta impostata, si lascia.
@@ -563,9 +607,10 @@ spedire qualcosa che la strada della release avrebbe preso.
 
 ## Checklist per il go-live
 
-1. `SITE.url` è il dominio vero (alimenta ogni canonical, OG e hreflang, e `pnpm smoke:prod` si
-   rifiuta di girare finché è il segnaposto), e `pnpm run check:placeholders` esce 0: il job di
-   deploy si ferma su ogni segnaposto rimasto in `site.ts`, `company.ts` e nei dizionari.
+1. `SITE_URL` su Vercel è il dominio vero (alimenta ogni canonical, OG e hreflang, e
+   `pnpm smoke:prod` si rifiuta di girare senza un URL finché è il segnaposto), e
+   `pnpm run check:placeholders` esce 0: il job di deploy si ferma su ogni segnaposto rimasto in
+   `site.ts`, `company.ts` e nei dizionari, e su `SITE_URL` assente dall'ambiente di produzione.
 2. Dominio aggiunto in Vercel, DNS puntato, HTTPS emesso. Si decide l'host canonico (apice o `www`) e
    si dichiara il redirect in `vercel.json`.
 3. Ignored Build Step vuoto nella dashboard: il comando lo dichiara `ignoreCommand` in `vercel.json`,

@@ -43,7 +43,7 @@ export function mapPreferenceToConsentMode(pref: ConsentPreference): ConsentMode
   }
 }
 
-export interface ConsentGateDeps {
+interface ConsentGateDeps {
   gtag: GtagFn
   dispatchEvent: (event: Event) => void
 }

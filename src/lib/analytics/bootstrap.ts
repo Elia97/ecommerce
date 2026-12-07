@@ -1,7 +1,7 @@
 import { pushToDataLayer } from '@/lib/analytics/data-layer'
 import { type ConsentCategory, onConsent as defaultOnConsent } from '@/lib/consent/gate'
 
-export interface AnalyticsBootstrapDeps {
+interface AnalyticsBootstrapDeps {
   win: Window & typeof globalThis
   onConsent: (category: ConsentCategory, callback: () => void) => void
 }

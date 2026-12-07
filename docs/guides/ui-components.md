@@ -38,6 +38,14 @@ head).
   esente, perché è il default di una singola istanza e non un tempo del sistema. Un progetto che
   aggiunge altri gradini li nomina sugli stessi due assi; dichiararli in `@theme` invece che in
   `:root` genera anche la utility `ease-*` corrispondente, cosa che `:root` non fa.
+- **Margine e larghezza del container sono token.** `tokens.css` porta `--container-gutter`, il
+  margine laterale, e `--container-max-width`, la larghezza massima, e li ridefinisce per breakpoint
+  con `@variant sm` … `@variant 2xl`. La utility `container` di `globals.css`, che
+  `Container` applica, li legge e sostituisce l'aggancio ai breakpoint del `container` di Tailwind.
+  I valori della base sono quelli di Tailwind: margine di 1rem, poi 1.5rem da `sm`, e larghezza
+  massima pari al breakpoint raggiunto. Un progetto che allinea il contenuto al proprio header
+  cambia quei valori in `tokens.css`, per esempio un margine di 20, 32, 48 e 80px con una sola
+  larghezza massima da `sm` in su. `src/styles/container.test.ts` verifica token e utility.
 - **La tipografia di controlli, etichette e badge è un token come i colori.** `tokens.css` porta tre
   ruoli, `--control-*` per `Button`, `--label-*` per `Label` di `field/` e `--badge-*` per `Badge`,
   ciascuno con `font-family`, `font-weight`, `text-transform` e `letter-spacing`
@@ -177,6 +185,9 @@ head).
   layer di base e il CSS delle animazioni.
 - `src/styles/typography.css` — le utility `type-*` dei ruoli tipografici, ciascuna sui quattro
   token del suo ruolo in `tokens.css`. La importa `globals.css`.
+- `src/styles/sources.css` — i `@source` e `@source not` che allargano o restringono la scansione
+  di Tailwind, una voce per riga. La importa `globals.css`, e un template derivato ci aggiunge in
+  coda le sue righe.
 
 I token dei gradienti seguono la stessa logica di livello — il livello È la decisione sul tema. Un
 gradiente che deve reagire al tema vive in `light.css` e `dark.css` con una sovrascrittura per lo
@@ -201,6 +212,11 @@ regole sul numero di righe contano quei file.
 - Il tema è la classe `.dark` su `<html>`, commutata da `src/components/head/theme-script.astro`
   (inline anti-FOUC nell'`<head>`, gestore di click delegato su `[data-theme-toggle]`, riapplicato
   su `astro:after-swap`).
+- Il pulsante ha due stati, il tema del sistema e il suo opposto: il clic passa al tema opposto a
+  quello mostrato, lo salva in `localStorage` se è diverso da quello del sistema e altrimenti
+  toglie la voce, così il sito torna a seguire il sistema. Il confronto si fa solo al clic: una
+  scelta salvata resta anche quando il sistema cambia, mentre senza una scelta salvata lo script
+  ascolta `prefers-color-scheme` e segue il sistema anche a pagina aperta.
 - Entrambi i temi dichiarano `color-scheme`, così l'interfaccia nativa (controlli di form, barre di
   scorrimento) segue il tema.
 - I bottoni di commutazione portano `aria-pressed`, sincronizzato dallo script del tema: un
@@ -302,7 +318,7 @@ apre il pannello della CMP, non porta a una pagina.
 - **Le classi vengono solo da `src/`**: `globals.css` importa Tailwind con `source("..")`. Senza, il
   rilevamento automatico legge ogni file che git non ignora, e le parole delle guide, di `CLAUDE.md`
   o di `astro.config.mjs` diventano regole del CSS costruito che nessun componente usa. Una classe
-  che vive in un file fuori da `src/` si dichiara con `@source` in `globals.css`. Dentro `src/`
+  che vive in un file fuori da `src/` si dichiara con `@source` in `sources.css`. Dentro `src/`
   restano fuori, con `@source not`, i test `*.test.ts`, che citano classi che nessun elemento usa, e
   `src/assets`, dove i comandi dei tracciati SVG si leggerebbero come utility: una classe scritta
   dentro un file di `src/assets` non arriva al CSS, e va sul componente che lo rende.
@@ -486,7 +502,9 @@ tailwind-merge): la forma dell'API di shadcn senza il runtime React o Radix.
   comportamento attaccato: il suo contratto e il test che lo presidia stanno in `forms-email.md` §
   La superficie di validazione. `FieldLabel` è flex: un'etichetta che è una frase con un link, come
   quella del consenso, gli passa `block`, e lo spazio prima del link si scrive `{' '}`, perché
-  `compressHTML` toglie quello fra un'espressione e un tag anche sulla stessa riga.
+  `compressHTML` toglie quello fra un'espressione e un tag anche sulla stessa riga. Su un campo
+  `required` l'etichetta prende la prop `required`, che aggiunge l'asterisco con `aria-hidden`: il
+  lettore di schermo annuncia già l'obbligo dal controllo.
 - `Alert` non porta nessun `role` di suo. `role="alert"` è una live region assertiva: interrompe
   quello che lo screen reader sta dicendo, e su un avviso presente al caricamento alcuni lo
   annunciano prima del titolo della pagina. Si passa `role="alert"` per un errore che compare in
@@ -516,7 +534,9 @@ tailwind-merge): la forma dell'API di shadcn senza il runtime React o Radix.
 - `Breadcrumb` (`ui/breadcrumb/`) rende un percorso di voci `{ name, url }`, le stesse che
   `buildBreadcrumbList()` trasforma in JSON-LD: la pagina costruisce l'elenco una volta e lo passa a
   entrambi. È una `<nav>` con l'etichetta del dizionario e un `<ol>`; ogni voce è un link, l'ultima
-  porta `aria-current="page"`, e i separatori sono icone `aria-hidden`. Con `prefetch={false}` ogni
+  porta `aria-current="page"`, e i separatori restano fuori dall'albero di accessibilità: una
+  freccia `aria-hidden`, o con `separator="slash"` una barra disegnata in CSS con il testo
+  alternativo vuoto (`content: '/' / ''`). Con `prefetch={false}` ogni
   link porta `data-astro-prefetch="false"`, che Astro legge solo sul link e non su un antenato: serve
   a una parte del sito che tiene fuori dal prefetch le sue pagine rese a richiesta.
 - `Select` è la primitiva di riferimento per il miglioramento progressivo: il `<select>` nativo si

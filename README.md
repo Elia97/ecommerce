@@ -112,7 +112,7 @@ La superficie completa, in un posto solo — la milestone `foundations` la distr
 
 - `package.json#name` (e `release-please-config.json`): trapela nel changelog che release-please
   genera, quindi deve corrispondere al progetto nuovo e non restare `ecommerce`;
-- `src/lib/site.ts`: nome, url, voci di nav, CTA e legali (la chrome si rende da qui, e le voci
+- `src/lib/site.ts`: nome, voci di nav, CTA e legali (la chrome si rende da qui, e le voci
   portano chiavi i18n, non testo), più i profili di `SITE.social`, che arriva vuoto: ogni profilo
   aggiunto finisce nel footer e nel `sameAs` del JSON-LD;
 - `site.description` in `src/i18n/strings/it.ts`: la descrizione del sito, sotto il nome nel footer
@@ -123,9 +123,11 @@ La superficie completa, in un posto solo — la milestone `foundations` la distr
   facoltativo, un file di `public/` su fondo chiaro. Si vedono nella riga legale del footer e nei
   recapiti di `/contatti`, e alimentano il JSON-LD `Organization` della homepage, con la partita IVA
   come `vatID`;
-- `src/styles/tokens.css`: il file del rebranding visivo (primitive oklch grezze). In `light.css` e
-  `dark.css` le chiavi dei ruoli restano, e un valore si sposta su un altro gradino solo quando il
-  design chiede un altro ruolo (`docs/guides/ui-components.md` § Token di design);
+- `src/styles/tokens.css`: il file del rebranding visivo (primitive oklch grezze), con il margine e
+  la larghezza massima del container, `--container-gutter` e `--container-max-width`, ridefiniti per
+  breakpoint. In `light.css` e `dark.css` le chiavi dei ruoli restano, e un valore si sposta su un
+  altro gradino solo quando il design chiede un altro ruolo (`docs/guides/ui-components.md` § Token
+  di design);
 - `public/og-default.png`: si sostituisce il segnaposto (1200×630), e con lui le misure in
   `SITE.defaultOgImageSize` e l'alt `seo.defaultOgImageAlt` in `src/i18n/strings/it.ts`;
 - `public/favicon.svg` e `public/favicon.ico`: si sostituiscono entrambi, poi `pnpm gen:icons`
@@ -138,13 +140,16 @@ La superficie completa, in un posto solo — la milestone `foundations` la distr
   lingua di default e lo stub dei test. Non copre la chiave di `SITE.localeTags` né il dizionario
   `src/i18n/strings/it.ts`, che si rinomina insieme alla costante che esporta: `src/i18n/ui.ts` ne
   deriva `UIKey` e il tipo di ogni dizionario;
+- `SITE_URL` su Vercel, non nel codice: l'indirizzo del sito, che finché è `*.vercel.app` tiene il
+  sito in prova, con le mail solo verso `STAGING_EMAIL_RECIPIENTS` (`docs/guides/deploy-ops.md` §
+  Procedure);
 - `vercel.json`: il redirect da `www.example.com` a `example.com`, sul dominio vero e verso l'host
   canonico scelto (`docs/guides/deploy-ops.md` § Checklist per il go-live);
 - `src/content/homepage/hero.yml`: il copy vero della homepage.
 
 Quello che resta lo trova il deploy: `pnpm run check:placeholders` elenca, con file e riga, i
-segnaposto rimasti in `src/lib/site.ts`, `src/lib/company.ts` e nei dizionari, e il deploy di
-produzione si ferma finché ce n'è uno. Un link a `#`, o a una pagina che non esiste, lo ferma prima
+segnaposto rimasti in `src/lib/site.ts`, `src/lib/company.ts` e nei dizionari, poi `SITE_URL` e le
+`CONTACT_*` nell'ambiente di produzione, e il deploy si ferma finché ce n'è uno. Un link a `#`, o a una pagina che non esiste, lo ferma prima
 la CI, con `pnpm run check:links` sulla build.
 
 ## Cosa ti dà lo scaffold

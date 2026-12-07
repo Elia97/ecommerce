@@ -13,7 +13,8 @@ const items = [
   { name: 'Consulting', url: '/services/consulting' },
 ]
 
-const render = (props: { prefetch?: boolean } = {}) => renderToFragment(Breadcrumb, { props: { items, ...props } })
+const render = (props: { prefetch?: boolean; separator?: 'chevron' | 'slash' } = {}) =>
+  renderToFragment(Breadcrumb, { props: { items, ...props } })
 
 describe('breadcrumb.astro', () => {
   it("è una navigazione con l'etichetta del dizionario e un link per ogni voce del percorso", async () => {
@@ -35,14 +36,6 @@ describe('breadcrumb.astro', () => {
       null,
       'page',
     ])
-  })
-
-  it('mette fra una voce e la successiva un separatore nascosto alle tecnologie assistive', async () => {
-    const document = await render()
-
-    const separators = [...document.querySelectorAll('svg')]
-    expect(separators).toHaveLength(items.length - 1)
-    expect(separators.map((separator) => separator.getAttribute('aria-hidden'))).toEqual(['true', 'true'])
   })
 
   it('rende gli stessi nomi del BreadcrumbList costruito dallo stesso elenco', async () => {
@@ -71,5 +64,28 @@ describe('breadcrumb.astro', () => {
       'false',
     ])
     expect(document.querySelector('nav')?.hasAttribute('prefetch')).toBe(false)
+  })
+})
+
+describe('il separatore di breadcrumb.astro', () => {
+  it('mette fra una voce e la successiva una freccia nascosta alle tecnologie assistive', async () => {
+    const document = await render()
+
+    const separators = [...document.querySelectorAll('li > :not(a)')]
+    expect(separators.map((separator) => separator.tagName.toLowerCase())).toEqual(['svg', 'svg'])
+    expect(separators.map((separator) => separator.getAttribute('aria-hidden'))).toEqual(['true', 'true'])
+  })
+
+  it('con separator="slash" disegna la barra in CSS, con il testo alternativo vuoto, al posto della freccia', async () => {
+    const document = await render({ separator: 'slash' })
+
+    const steps = [...document.querySelectorAll('li')]
+    expect(steps.map((step) => step.className.includes("not-first:before:[content:'/'_/_'']"))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(document.querySelector('svg')).toBeNull()
+    expect(steps.map((step) => step.textContent?.trim())).toEqual(items.map(({ name }) => name))
   })
 })

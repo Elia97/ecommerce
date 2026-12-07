@@ -33,6 +33,25 @@
 
   --radius: 0.625rem;
 
+  --container-gutter: 1rem;
+  --container-max-width: none;
+  @variant sm {
+    --container-gutter: 1.5rem;
+    --container-max-width: var(--breakpoint-sm);
+  }
+  @variant md {
+    --container-max-width: var(--breakpoint-md);
+  }
+  @variant lg {
+    --container-max-width: var(--breakpoint-lg);
+  }
+  @variant xl {
+    --container-max-width: var(--breakpoint-xl);
+  }
+  @variant 2xl {
+    --container-max-width: var(--breakpoint-2xl);
+  }
+
   --control-font-family: inherit;
   --control-font-weight: 500;
   --control-text-transform: none;

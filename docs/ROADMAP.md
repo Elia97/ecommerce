@@ -11,10 +11,15 @@
 > blueprint a cui si arriva a metà progetto e mai contro una sezione già scritta qui, dove creerebbe
 > un doppione un numero più avanti.
 >
-> **Due regole di stima:** una milestone di **sistema** vale **una giornata**, tranne fondamenta e
-> messa online, che valgono **mezza giornata** ciascuna perché il template porta già la base che
-> costruirebbero; il **front-end** si conta **mezza giornata per pagina**. In entrambi i casi è lo
-> **sforzo minimo** — le giornate effettivamente maturate si consolidano a fine periodo. Si stima
+> **Le regole di stima.** Una milestone di **sistema** vale **una giornata**, tranne le fondamenta,
+> che valgono **mezza giornata** se il progetto parte dal template, perché il template porta già la
+> base che costruirebbero. La **messa online** vale **due giornate** anche partendo dal template: è
+> lì che il sito finito si prova per intero, e i difetti che ci emergono il template non li toglie.
+> Il **front-end** si conta **mezza giornata per pagina**; una pagina già fatta da rifare su un
+> design nuovo conta come nuova, fuori dalla stima già detta. Le **funzionalità con logica** si
+> stimano a giudizio, per milestone: dopo le prime 3–5 milestone chiuse il resto si riconta al ritmo
+> misurato, e la stima detta resta il tetto. Sono tutte **sforzo minimo** — le giornate
+> effettivamente maturate si consolidano a fine periodo. Si stima
 > per milestone, mai per sotto-task: sommare le stime dei sotto-task compra precisione apparente e
 > costa accuratezza vera.
 > La stima, che è un'offerta nel sistema e non un file di questo repo, è derivata dalla colonna
