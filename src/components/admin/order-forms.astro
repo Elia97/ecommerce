@@ -1,0 +1,25 @@
+---
+import type { CarrierRow } from '@/lib/db/carriers'
+import type { OrderSummary } from '@/lib/db/orders'
+
+import OrderDeliveryForm from './order-delivery-form.astro'
+import OrderShipmentForm from './order-shipment-form.astro'
+
+interface Props {
+  order: OrderSummary
+  carriers: readonly CarrierRow[]
+}
+
+const { order, carriers } = Astro.props
+const shipped = order.status === 'shipped'
+const current =
+  shipped && order.carrierId !== null && order.trackingCode !== null
+    ? { carrierId: order.carrierId, trackingCode: order.trackingCode }
+    : undefined
+---
+
+{order.status === 'preparing' && <OrderShipmentForm orderId={order.id} {carriers} />}
+
+{current && <OrderShipmentForm orderId={order.id} {carriers} {current} />}
+
+{shipped && <OrderDeliveryForm orderId={order.id} />}

@@ -1,0 +1,31 @@
+---
+import Button from '@/components/ui/button.astro'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+interface Props {
+  orderId: string
+}
+
+const { orderId } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<form data-delivery-form data-order-id={orderId} class="flex flex-col gap-2">
+  <p
+    data-form-feedback
+    data-i18n-failed={t('admin.form.saveFailed')}
+    role="alert"
+    class="font-medium text-destructive text-sm empty:sr-only"
+  ></p>
+  <Button type="submit" variant="outline" class="self-start">{t('admin.delivery.submit')}</Button>
+</form>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createDeliveryFormBinding } from './order-behavior'
+
+  createDeliveryFormBinding(actions.admin.markOrderDelivered)()
+</script>

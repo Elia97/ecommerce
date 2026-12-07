@@ -1,0 +1,95 @@
+---
+import { formatOrderAmount, formatOrderDate, ORDER_STATUS_LABELS } from '@/components/admin/order-display'
+import PageHeader from '@/components/admin/page-header.astro'
+import Table from '@/components/admin/table.astro'
+import TableCell from '@/components/admin/table-cell.astro'
+import TableHead from '@/components/admin/table-head.astro'
+import { Alert } from '@/components/ui/alert'
+import Badge from '@/components/ui/badge.astro'
+import Button from '@/components/ui/button.astro'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Select from '@/components/ui/select.astro'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { ADMIN_ORDERS_PATH } from '@/lib/admin/paths'
+import { getDb } from '@/lib/db/client'
+import { isOrderStatus, listOrders } from '@/lib/db/orders'
+import { ORDER_STATUSES } from '@/lib/db/schema/orders'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+
+const wanted = Astro.url.searchParams.get('stato')
+const status = isOrderStatus(wanted) ? wanted : null
+const orders = await listOrders(getDb(), status)
+const statusOptions = [
+  { value: '', label: t('admin.orders.all') },
+  ...ORDER_STATUSES.map((value) => ({ value, label: ORDER_STATUS_LABELS[value] })),
+]
+---
+
+<AdminLayout title={t('admin.orders.title')} {user}>
+  <div class="flex max-w-5xl flex-col gap-8">
+    <PageHeader title={t('admin.orders.title')} />
+
+    <form method="get" class="flex flex-wrap items-end gap-2">
+      <Field class="w-auto">
+        <FieldLabel for="stato">{t('admin.orders.status')}</FieldLabel>
+        <Select id="stato" name="stato" options={statusOptions} value={status ?? ''} class="min-w-48" />
+      </Field>
+      <Button type="submit" variant="outline">{t('admin.filter')}</Button>
+    </form>
+
+    {
+      orders.length === 0 ? (
+        <Alert variant="muted">{status ? t('admin.orders.emptyStatus') : t('admin.orders.empty')}</Alert>
+      ) : (
+        <Table label={t('admin.orders.title')}>
+          <thead>
+            <tr>
+              <TableHead label={t('admin.orders.number')} />
+              <TableHead label={t('admin.orders.date')} />
+              <TableHead label={t('admin.orders.email')} />
+              <TableHead label={t('admin.orders.total')} class="text-end" />
+              <TableHead label={t('admin.orders.status')} />
+              <TableHead label={t('admin.orders.carrier')} />
+              <TableHead label={t('admin.orders.tracking')} />
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr>
+                <TableCell>
+                  <a
+                    href={`${ADMIN_ORDERS_PATH}/${order.id}`}
+                    data-astro-prefetch="false"
+                    class="focus-ring font-medium underline"
+                  >
+                    {order.number}
+                  </a>
+                </TableCell>
+                <TableCell class="whitespace-nowrap">
+                  <time datetime={order.createdAt}>{formatOrderDate(order.createdAt)}</time>
+                </TableCell>
+                <TableCell class="wrap-anywhere">{order.email}</TableCell>
+                <TableCell class="whitespace-nowrap text-end tabular-nums">
+                  {formatOrderAmount(order.totalCents, order.currency)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline">{ORDER_STATUS_LABELS[order.status]}</Badge>
+                </TableCell>
+                <TableCell>{order.carrierName ?? '—'}</TableCell>
+                <TableCell>{order.trackingCode ?? '—'}</TableCell>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )
+    }
+  </div>
+</AdminLayout>

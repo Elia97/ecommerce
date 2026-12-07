@@ -1,0 +1,33 @@
+---
+import Heading from '@/components/ui/heading.astro'
+
+import type { OrderAddress } from '@/lib/db/orders'
+
+import { addressLines } from './order-display'
+
+interface Props {
+  title: string
+  address: OrderAddress | null
+  fallback?: string
+}
+
+const { title, address, fallback } = Astro.props
+---
+
+<div class="flex flex-col gap-1">
+  <Heading as="h3" size="h4">{title}</Heading>
+  {
+    address ? (
+      <p>
+        {addressLines(address).map((line, index) => (
+          <>
+            {index > 0 && <br />}
+            {line}
+          </>
+        ))}
+      </p>
+    ) : (
+      <p class="text-muted-foreground">{fallback}</p>
+    )
+  }
+</div>

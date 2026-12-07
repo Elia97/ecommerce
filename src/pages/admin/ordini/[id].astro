@@ -1,0 +1,65 @@
+---
+import OrderCustomer from '@/components/admin/order-customer.astro'
+import { formatOrderDate, ORDER_STATUS_LABELS } from '@/components/admin/order-display'
+import OrderForms from '@/components/admin/order-forms.astro'
+import OrderLines from '@/components/admin/order-lines.astro'
+import OrderTracking from '@/components/admin/order-tracking.astro'
+import OrderTransitions from '@/components/admin/order-transitions.astro'
+import PageHeader from '@/components/admin/page-header.astro'
+import { Alert } from '@/components/ui/alert'
+import Badge from '@/components/ui/badge.astro'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { ADMIN_ORDERS_PATH } from '@/lib/admin/paths'
+import { listCarriers } from '@/lib/db/carriers'
+import { getDb } from '@/lib/db/client'
+import { listOrderTransitions } from '@/lib/db/order-transitions'
+import { getOrder } from '@/lib/db/orders'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+
+const db = getDb()
+const order = await getOrder(db, Astro.params.id ?? '')
+if (!order) return new Response(t('admin.orders.notFound'), { status: 404 })
+
+const [carriers, transitions] = await Promise.all([listCarriers(db), listOrderTransitions(db, order.id)])
+const saved = Astro.url.searchParams.has('salvato')
+const unchanged = Astro.url.searchParams.has('invariato')
+const conflict = Astro.url.searchParams.has('conflitto')
+const title = t('admin.orders.pageTitle').replace('{number}', () => String(order.number))
+---
+
+<AdminLayout {title} {user}>
+  <div class="flex max-w-3xl flex-col gap-8">
+    <PageHeader {title} trail={[{ name: t('admin.orders.title'), url: ADMIN_ORDERS_PATH }]}>
+      <p slot="subtitle" class="flex flex-wrap items-center gap-2">
+        <Badge variant="outline">{ORDER_STATUS_LABELS[order.status]}</Badge>
+        <span>
+          {t('admin.orders.createdAt').replace('{date}', () => formatOrderDate(order.createdAt))}
+        </span>
+      </p>
+    </PageHeader>
+
+    {saved && <Alert variant="success">{t('admin.saved')}</Alert>}
+
+    {unchanged && <Alert variant="muted">{t('admin.orders.unchanged')}</Alert>}
+
+    {conflict && <Alert variant="destructive">{t('admin.orders.conflict')}</Alert>}
+
+    <OrderTracking {order} />
+
+    <OrderForms {order} {carriers} />
+
+    <OrderCustomer {order} />
+
+    <OrderLines {order} />
+
+    <OrderTransitions {transitions} />
+  </div>
+</AdminLayout>

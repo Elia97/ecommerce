@@ -1,4 +1,5 @@
 import { catalog } from './it-catalog'
+import { orders } from './it-orders'
 
 export const it = {
   'admin.title': 'Back-office',
@@ -23,15 +24,19 @@ export const it = {
   'admin.row.moveDown': 'Sposta giù',
   'admin.row.remove': 'Togli',
   ...catalog,
+  ...orders,
   'admin.action.productNotFound': 'Prodotto non trovato.',
   'admin.action.slugTaken': 'Slug già usato da un’altra categoria nella stessa lingua.',
   'admin.action.codeTaken': 'Codice già in uso.',
   'admin.action.sizeUnavailable': 'Taglia non disponibile per questo prodotto.',
+  'admin.action.orderNotFound': 'Ordine non trovato.',
+  'admin.action.carrierNotFound': 'Corriere non trovato.',
   'admin.validation.filled': 'Il campo non può restare vuoto.',
   'admin.validation.emptySlug': 'Lo slug resta vuoto: servono lettere o cifre.',
   'admin.validation.publishedLocales': 'Per pubblicarlo manca il nome in {languages}.',
   'admin.validation.oneTextPerLocale': 'Una lingua sola per testo.',
   'admin.validation.code': 'Minuscole, cifre e trattini.',
+  'admin.validation.trackingUrl': 'Un indirizzo https con {placeholder} al posto del codice di spedizione.',
   'admin.validation.currency': 'Valuta ISO 4217 sconosciuta.',
   'admin.validation.oneMeasurementPerCell': 'Una misura sola per taglia e tipo.',
 } as const

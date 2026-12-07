@@ -12,7 +12,7 @@
 - **Politica di scansione**: `src/lib/seo/crawl-policy.ts`, con le sue due liste in `crawl-paths.ts`, è la fonte unica di verità su cosa resta fuori dalla ricerca, letta dal filtro della sitemap, da `robots.txt`, dalla head (il meta `noindex` e gli hreflang) e dal middleware. Vedi `docs/guides/seo.md` § Sitemap e robots.
 - **Consenso e analytics**: spenti se non configurati — senza **entrambi** un id di container GTM e un id di sito iubenda il layout non rende nessun CMP, nessun tag e nessun cookie. Accenderli non richiede nessuna modifica alla CSP: gli host di GTM, GA4 e iubenda stanno già in `src/lib/csp/directives.ts`. Un tag che il cliente aggiunge dopo, dal pannello GTM, può invece caricare host che lì non ci sono: la tabella tag → host sta nella guida. Vedi `docs/guides/deploy-ops.md` § Tracciamento e Consent Mode v2.
 - **Regione delle funzioni**: `fra1` (`vercel.json`). Lasciata vuota, Vercel usa `iad1` e ogni rotta SSR e ogni azione attraversano l'Atlantico due volte.
-- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati con il catalogo, l'autenticazione con i ruoli, le pagine di accesso e il pannello del catalogo, mentre gli ordini non ci sono ancora. Vedi § Il rapporto con vetrina, qui sotto.
+- **Discendenza**: spinoff di `vetrina` per gli ecommerce. La base che questo file descrive viene da lì; dello strato ecommerce ci sono il livello dati con il catalogo, l'autenticazione con i ruoli, le pagine di accesso, gli ordini con i corrieri e il pannello che li gestisce. Vedi § Il rapporto con vetrina, qui sotto.
 - **Database**: Postgres su [Neon](https://neon.tech), con `drizzle-orm` sul driver `neon-http` e le migrazioni di `drizzle-kit`. `drizzle-orm` fra le dipendenze accende `features.database` di officina, e con lei le verifiche di `doctor` sugli script `db:*`, su `drizzle.config.ts`, sui workflow e su `DATABASE_URL` in `env.schema`. Vedi § Il livello dati.
 - **Autenticazione**: [Better Auth](https://www.better-auth.com) ospitato dal progetto, con email e password, la verifica dell'email obbligatoria e un ruolo per utente. `better-auth` fra le dipendenze accende `features.auth` di officina, e con lei la verifica di `doctor` su `BETTER_AUTH_SECRET` in `env.schema`. Vedi § L'autenticazione.
 
@@ -264,8 +264,8 @@ agenti verticali» di `metodo.md`, nel plugin.
 `getDb()` di `src/lib/db/client.ts` apre il client alla prima chiamata, con `DATABASE_URL`, l'indirizzo
 con pooling, e senza quella si ferma invece di restituire un client rotto. Lo schema sta in
 `src/lib/db/schema/`, un file per area, riuniti in `schema` da `index.ts`; nel template ci sono le
-tabelle dell'autenticazione, in `auth.ts`, e quelle del catalogo, e le altre arrivano con le
-funzionalità che le chiedono.
+tabelle dell'autenticazione, in `auth.ts`, quelle del catalogo e quelle degli ordini, e le altre
+arrivano con le funzionalità che le chiedono.
 
 Il catalogo:
 
@@ -280,6 +280,22 @@ Il catalogo:
   collegamenti ordinati con i prodotti.
 - **Misure** (`measurement.ts`): valori in millimetri per prodotto, per taglia o per tutte, dei tipi
   di `MEASUREMENT_KINDS`, che il vincolo della tabella ripete.
+
+Gli ordini:
+
+- **Ordini** (`orders.ts`): un ordine nasce completo, con il numero da una sequenza, l'email, la
+  lingua, l'indirizzo di spedizione, quello di fatturazione tutto o niente, e gli importi in
+  centesimi, con merce più spedizione uguale al totale. Le righe tengono SKU, nome e prezzo della
+  vendita, e sopravvivono alla variante.
+- **Stati e transizioni**: `preparing → shipped → delivered`, con le coppie ammesse in
+  `ORDER_TRANSITIONS`, che il vincolo di `order_transition` ripete; ogni passaggio scrive chi l'ha
+  fatto, nella stessa istruzione che cambia lo stato (`order-write.ts`). Uno spedito ha corriere e
+  codice di tracking.
+- **Corrieri** (`shipping.ts`): codice unico, nome e indirizzo di tracking https con `{codice}`,
+  che `src/lib/shipping/tracking.ts` trasforma nel link della spedizione.
+
+Gli ordini li scrive il checkout del progetto: carrello, checkout, pagamenti, IVA e gli stati che ne
+dipendono, come `held`, `refunded` e `declined`, restano ai progetti.
 
 Letture e scritture stanno in `src/lib/db/`, un modulo per area, e ricevono il client come
 argomento. Restano ai progetti le scelte del cliente: giacenze e magazzini, mercati, integrazioni
@@ -371,6 +387,10 @@ in `NOINDEX_PATHS`. I percorsi delle sezioni stanno in `src/lib/admin/paths.ts`.
 - **Categorie** (`/admin/categorie`): la creazione, con codice e ordine, poi i testi per lingua.
 - **Listini** (`/admin/listini`): la creazione, il codice e la valuta, che non cambia più quando il
   listino ha prezzi, il predefinito e la cancellazione di un listino vuoto e non assegnato.
+- **Ordini** (`/admin/ordini`): l'elenco filtrato per stato e la scheda, con cliente, indirizzi,
+  righe e importi, la spedizione, la sua correzione, la consegna e lo storico.
+- **Corrieri** (`/admin/corrieri`): la creazione, con il codice che poi non cambia, il nome e
+  l'indirizzo di tracking.
 
 Le azioni stanno in `src/actions/admin/`, registrate come `admin` in coda a `server`, e nascono da
 `defineAdminAction()` di `boundary.ts`, che aggiunge da sé la `locale`. Ogni handler comincia da
