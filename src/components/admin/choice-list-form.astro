@@ -1,0 +1,61 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import ChoiceRow from './choice-row.astro'
+import type { Choice } from './row-list'
+
+interface Props {
+  title: string
+  description: string
+  marker: Record<`data-${string}`, string>
+  choices: readonly Choice[]
+  selected: readonly { id: string }[]
+  rowLabel: string
+  placeholder: string
+  addLabel: string
+  submitLabel: string
+}
+
+const { title, description, marker, choices, selected, rowLabel, placeholder, addLabel, submitLabel } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle as="h2" class="text-lg">{title}</CardTitle>
+    <CardDescription as="p">{description}</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <form {...marker} data-choice-list-form class="flex flex-col gap-4">
+      <div data-relation-list class="flex flex-col gap-2">
+        <template><ChoiceRow choices={choices} label={rowLabel} placeholder={placeholder} /></template>
+        {
+          selected.map((item) => (
+            <ChoiceRow choices={choices} label={rowLabel} placeholder={placeholder} selected={item.id} />
+          ))
+        }
+      </div>
+
+      <p
+        data-form-feedback
+        data-i18n-failed={t('admin.form.saveFailed')}
+        role="alert"
+        class="font-medium text-destructive text-sm empty:sr-only"
+      ></p>
+      <div class="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" data-relation-action="add">{addLabel}</Button>
+        <Button type="submit">{submitLabel}</Button>
+      </div>
+    </form>
+  </CardContent>
+</Card>
+
+<script>
+  import { createRowListBinding } from './row-list'
+
+  createRowListBinding('[data-choice-list-form]')()
+</script>

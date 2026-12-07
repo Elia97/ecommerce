@@ -1,0 +1,80 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Input from '@/components/ui/input.astro'
+
+import { CODE_PATTERN } from '@/lib/db/codes'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import { currencyLocked, type PriceListEntry } from './price-list-display'
+
+interface Props {
+  priceList?: PriceListEntry | undefined
+}
+
+const { priceList } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const key = priceList?.id ?? 'nuovo'
+const locked = currencyLocked(priceList)
+const lockNote = `price-list-currency-note-${key}`
+---
+
+<form data-price-list-form data-price-list-id={priceList?.id} class="flex flex-col gap-4">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <Field>
+      <FieldLabel for={`price-list-code-${key}`} required>{t('admin.field.code')}</FieldLabel>
+      <Input
+        id={`price-list-code-${key}`}
+        type="text"
+        data-price-list-field="code"
+        value={priceList?.code ?? ''}
+        pattern={CODE_PATTERN}
+        title={t('admin.priceLists.codeRule')}
+        required
+      />
+    </Field>
+    <Field>
+      <FieldLabel for={`price-list-currency-${key}`} required>{t('admin.priceLists.currency')}</FieldLabel>
+      <Input
+        id={`price-list-currency-${key}`}
+        type="text"
+        data-price-list-field="currency"
+        value={priceList?.currency ?? ''}
+        pattern="[A-Za-z]{3}"
+        maxlength={3}
+        title={t('admin.priceLists.currencyRule')}
+        readonly={locked}
+        aria-describedby={locked ? lockNote : undefined}
+        required
+      />
+    </Field>
+  </div>
+
+  {
+    locked && (
+      <p id={lockNote} class="text-muted-foreground text-sm">
+        {t('admin.priceLists.currencyLocked')}
+      </p>
+    )
+  }
+
+  <p
+    data-form-feedback
+    data-i18n-failed={t('admin.form.saveFailed')}
+    role="alert"
+    class="font-medium text-destructive text-sm empty:sr-only"
+  ></p>
+  <Button type="submit" class="self-start">
+    {priceList ? t('admin.priceLists.save') : t('admin.priceLists.create')}
+  </Button>
+</form>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createPriceListFormBinding } from './price-list-behavior'
+
+  createPriceListFormBinding(actions.admin.savePriceList)()
+</script>

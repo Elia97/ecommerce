@@ -1,0 +1,50 @@
+---
+import PageHeader from '@/components/admin/page-header.astro'
+import PriceListCard from '@/components/admin/price-list-card.astro'
+import { lacksDefault, withUsage } from '@/components/admin/price-list-display'
+import PriceListForm from '@/components/admin/price-list-form.astro'
+import { Alert } from '@/components/ui/alert'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+import AdminLayout from '@/layouts/admin.astro'
+
+import { openAdminPage } from '@/lib/admin/admin-page'
+import { getDb } from '@/lib/db/client'
+import { listPriceLists, listPriceListUsage } from '@/lib/db/price-lists'
+
+export const prerender = false
+
+const page = await openAdminPage(Astro)
+if (!page.ok) return page.response
+const { user, t } = page
+
+const db = getDb()
+const [lists, usage] = await Promise.all([listPriceLists(db), listPriceListUsage(db)])
+const priceLists = withUsage(lists, usage)
+const saved = Astro.url.searchParams.has('salvato')
+const conflict = Astro.url.searchParams.has('conflitto')
+---
+
+<AdminLayout title={t('admin.priceLists.title')} {user}>
+  <div class="flex max-w-3xl flex-col gap-8">
+    <PageHeader title={t('admin.priceLists.title')} />
+
+    {saved && <Alert variant="success">{t('admin.saved')}</Alert>}
+
+    {conflict && <Alert variant="destructive">{t('admin.priceLists.conflict')}</Alert>}
+
+    {lacksDefault(priceLists) && <Alert variant="warning">{t('admin.priceLists.noDefault')}</Alert>}
+
+    {priceLists.map((priceList) => <PriceListCard priceList={priceList} total={priceLists.length} />)}
+
+    <Card>
+      <CardHeader>
+        <CardTitle as="h2" class="text-lg">{t('admin.priceLists.new')}</CardTitle>
+        <CardDescription as="p">{t('admin.priceLists.newDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <PriceListForm />
+      </CardContent>
+    </Card>
+  </div>
+</AdminLayout>

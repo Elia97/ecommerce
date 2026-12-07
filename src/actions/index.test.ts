@@ -37,6 +37,14 @@ describe('server', () => {
 
     expect(server.contact).toBe(contact)
   })
+
+  it('registra le azioni del pannello in coda al contatto', async () => {
+    const { admin } = await import('@/actions/admin')
+    const { server } = await import('@/actions')
+
+    expect(server.admin).toBe(admin)
+    expect(Object.keys(server)).toEqual(['contact', 'admin'])
+  })
 })
 
 describe("il confine d'errore delle azioni registrate", () => {

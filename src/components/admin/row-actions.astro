@@ -1,0 +1,20 @@
+---
+import { ArrowDown, ArrowUp, X } from '@lucide/astro'
+
+import Button from '@/components/ui/button.astro'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<Button type="button" variant="outline" size="icon-md" data-relation-action="up" aria-label={t('admin.row.moveUp')}>
+  <ArrowUp aria-hidden="true" class="size-4" />
+</Button>
+<Button type="button" variant="outline" size="icon-md" data-relation-action="down" aria-label={t('admin.row.moveDown')}>
+  <ArrowDown aria-hidden="true" class="size-4" />
+</Button>
+<Button type="button" variant="outline" size="icon-md" data-relation-action="remove" aria-label={t('admin.row.remove')}>
+  <X aria-hidden="true" class="size-4" />
+</Button>

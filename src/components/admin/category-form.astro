@@ -1,0 +1,109 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Input from '@/components/ui/input.astro'
+import Textarea from '@/components/ui/textarea.astro'
+
+import type { CategoryEntry } from '@/lib/admin/catalog-rows'
+import type { Locale } from '@/lib/db/schema/columns'
+import { SITE } from '@/lib/site'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import AdvancedOptions from './advanced-options.astro'
+import LocaleBlock from './locale-block.astro'
+import LocaleTabs from './locale-tabs.astro'
+
+interface Props {
+  category: CategoryEntry
+}
+
+const { category } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const locales = Object.keys(SITE.localeTags) as Locale[]
+const prefix = `category-${category.id}`
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle as="h2" id={`${prefix}-title`} class="text-lg">{category.code}</CardTitle>
+  </CardHeader>
+  <CardContent>
+    <form
+      data-category-form
+      data-category-id={category.id}
+      aria-labelledby={`${prefix}-title`}
+      class="flex flex-col gap-4"
+    >
+      <LocaleTabs prefix={prefix} />
+      {
+        locales.map((locale) => {
+          const translation = category.translations.find((entry) => entry.locale === locale)
+          return (
+            <LocaleBlock locale={locale}>
+              <Field>
+                <FieldLabel for={`${prefix}-name-${locale}`} required>
+                  {t('admin.field.name')}
+                </FieldLabel>
+                <Input
+                  id={`${prefix}-name-${locale}`}
+                  type="text"
+                  data-locale-field="name"
+                  data-locale-required
+                  value={translation?.name ?? ''}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel for={`${prefix}-description-${locale}`}>{t('admin.categories.text')}</FieldLabel>
+                <Textarea
+                  id={`${prefix}-description-${locale}`}
+                  rows="2"
+                  data-locale-field="description"
+                  value={translation?.description ?? ''}
+                  aria-describedby={`${prefix}-description-${locale}-hint`}
+                />
+                <p id={`${prefix}-description-${locale}-hint`} class="text-muted-foreground text-xs">
+                  {t('admin.categories.textHint')}
+                </p>
+              </Field>
+              <AdvancedOptions>
+                <Field>
+                  <FieldLabel for={`${prefix}-slug-${locale}`}>{t('admin.field.slug')}</FieldLabel>
+                  <Input
+                    id={`${prefix}-slug-${locale}`}
+                    type="text"
+                    data-locale-field="slug"
+                    value={translation?.slug ?? ''}
+                    aria-describedby={`${prefix}-slug-${locale}-hint`}
+                  />
+                  <p id={`${prefix}-slug-${locale}-hint`} class="text-muted-foreground text-xs">
+                    {t('admin.field.slugHint')}
+                  </p>
+                </Field>
+              </AdvancedOptions>
+            </LocaleBlock>
+          )
+        })
+      }
+
+      <p
+        data-form-feedback
+        data-i18n-failed={t('admin.form.saveFailed')}
+        role="alert"
+        class="font-medium text-destructive text-sm empty:sr-only"
+      ></p>
+      <Button type="submit" class="self-start">{t('admin.categories.submit')}</Button>
+    </form>
+  </CardContent>
+</Card>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createCategoryFormBinding } from './category-behavior'
+
+  createCategoryFormBinding(actions.admin.saveCategory)()
+</script>

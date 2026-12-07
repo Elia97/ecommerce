@@ -1,0 +1,84 @@
+---
+import { LayoutGrid, List, LogOut, Tag } from '@lucide/astro'
+
+import SkipLink from '@/components/layout/skip-link.astro'
+import Button from '@/components/ui/button.astro'
+
+import DocumentLayout from '@/layouts/document.astro'
+
+import { ADMIN_CATEGORIES_PATH, ADMIN_PRICE_LISTS_PATH, ADMIN_PRODUCTS_PATH } from '@/lib/admin/paths'
+import type { SessionUser } from '@/lib/auth/guard'
+import { SITE } from '@/lib/site'
+
+import { admin } from '@/i18n/admin'
+import { ariaCurrent } from '@/i18n/path'
+import { useTranslations } from '@/i18n/translate'
+
+interface Props {
+  title: string
+  user: SessionUser
+}
+
+const { title, user } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const sections = [
+  { href: ADMIN_PRODUCTS_PATH, label: t('admin.products.title'), icon: Tag },
+  { href: ADMIN_CATEGORIES_PATH, label: t('admin.categories.title'), icon: LayoutGrid },
+  { href: ADMIN_PRICE_LISTS_PATH, label: t('admin.priceLists.title'), icon: List },
+]
+---
+
+<DocumentLayout {title} class="back-office">
+  <SkipLink />
+  <div class="flex flex-1 flex-col md:flex-row">
+    <header
+      class="flex flex-col gap-6 border-border border-b bg-card py-6 md:sticky md:top-0 md:h-svh md:w-60 md:shrink-0 md:justify-between md:overflow-y-auto md:border-e md:border-b-0"
+    >
+      <div class="flex flex-col gap-8">
+        <div class="flex flex-col gap-1 px-6">
+          <p class="font-semibold text-lg leading-tight">{SITE.name}</p>
+          <p class="type-label text-muted-foreground text-xs">{t('admin.title')}</p>
+        </div>
+        <nav aria-label={t('admin.navLabel')}>
+          <ul class="flex flex-wrap md:flex-col">
+            {
+              sections.map(({ href, label, icon: Icon }) => (
+                <li>
+                  <a
+                    href={href}
+                    aria-current={ariaCurrent(href, Astro.url.pathname, Astro.currentLocale)}
+                    data-astro-prefetch="false"
+                    class="focus-ring flex h-11 items-center gap-3 border-transparent border-s-3 px-6 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:-outline-offset-2 aria-[current]:border-primary aria-[current]:bg-accent aria-[current]:text-accent-foreground"
+                  >
+                    <Icon aria-hidden="true" class="size-4" stroke-width={1} />
+                    {label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+      <div data-signed-in data-msg-error={t('admin.signOutError')} class="flex flex-col gap-3 border-border border-t px-6 pt-4">
+        <p class="min-w-0 text-sm">
+          <span class="block font-semibold">{user.name}</span>
+          <span class="block truncate text-muted-foreground text-xs">{user.email}</span>
+        </p>
+        <Button type="button" variant="outline" size="sm" class="w-full" data-sign-out>
+          <LogOut aria-hidden="true" class="size-4" stroke-width={1} />
+          {t('admin.signOut')}
+        </Button>
+        <p data-feedback role="alert" class="text-destructive text-sm empty:sr-only"></p>
+      </div>
+    </header>
+    <main id="main-content" class="min-w-0 flex-1 px-4 py-8 md:px-10" tabindex="-1">
+      <slot />
+    </main>
+  </div>
+</DocumentLayout>
+
+<script>
+  import { bindAccount } from '@/components/account/account-behavior'
+
+  bindAccount()
+</script>

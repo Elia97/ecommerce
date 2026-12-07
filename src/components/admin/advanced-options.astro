@@ -1,0 +1,17 @@
+---
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<details data-advanced-options class="group">
+  <summary
+    class="focus-ring type-label w-fit cursor-pointer text-muted-foreground text-sm hover:text-foreground group-open:text-foreground"
+  >
+    {t('admin.field.advanced')}
+  </summary>
+  <div class="flex flex-col gap-4 pt-4">
+    <slot />
+  </div>
+</details>

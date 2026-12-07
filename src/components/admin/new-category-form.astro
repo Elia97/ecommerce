@@ -1,0 +1,60 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Input from '@/components/ui/input.astro'
+
+import { CODE_PATTERN } from '@/lib/db/codes'
+import { POSTGRES_INTEGER_MAX } from '@/lib/db/postgres-integer'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<form data-new-category-form class="flex flex-col gap-4">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <Field>
+      <FieldLabel for="new-category-code" required>{t('admin.field.code')}</FieldLabel>
+      <Input
+        id="new-category-code"
+        type="text"
+        data-category-field="code"
+        pattern={CODE_PATTERN}
+        title={t('admin.categories.codeRule')}
+        aria-describedby="new-category-code-hint"
+        required
+      />
+      <p id="new-category-code-hint" class="text-muted-foreground text-xs">{t('admin.categories.codeRule')}</p>
+    </Field>
+    <Field>
+      <FieldLabel for="new-category-position">{t('admin.field.position')}</FieldLabel>
+      <Input
+        id="new-category-position"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength={String(POSTGRES_INTEGER_MAX).length - 1}
+        title={t('admin.field.positionRule')}
+        data-category-field="position"
+        value="0"
+      />
+    </Field>
+  </div>
+
+  <p
+    data-form-feedback
+    data-i18n-failed={t('admin.form.saveFailed')}
+    role="alert"
+    class="font-medium text-destructive text-sm empty:sr-only"
+  ></p>
+  <Button type="submit" class="self-start">{t('admin.categories.create')}</Button>
+</form>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createNewCategoryFormBinding } from './category-behavior'
+
+  createNewCategoryFormBinding(actions.admin.createCategory)()
+</script>

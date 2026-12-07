@@ -1,0 +1,59 @@
+---
+import type { Locale } from '@/lib/db/schema/columns'
+import { SITE } from '@/lib/site'
+
+import { admin } from '@/i18n/admin'
+import { localeName } from '@/i18n/locales'
+import { useTranslations } from '@/i18n/translate'
+
+import { localeTabId } from './locale-tabs-behavior'
+
+interface Props {
+  prefix: string
+}
+
+const { prefix } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const locales = Object.keys(SITE.localeTags) as Locale[]
+const [selected] = locales
+---
+
+<div
+  role="tablist"
+  aria-label={t('admin.localeTabs.label')}
+  data-locale-tabs
+  data-i18n-complete={t('admin.localeTabs.complete')}
+  data-i18n-missing={t('admin.localeTabs.missing')}
+  class="flex overflow-x-auto border-border border-b"
+>
+  {
+    locales.map((locale) => (
+      <button
+        type="button"
+        role="tab"
+        id={localeTabId(prefix, locale)}
+        data-locale-tab={locale}
+        aria-selected={locale === selected ? 'true' : 'false'}
+        tabindex={locale === selected ? 0 : -1}
+        class="focus-ring group relative flex flex-none items-baseline gap-2 px-4 pt-2.5 pb-2.25 text-muted-foreground text-sm hover:text-foreground focus-visible:-outline-offset-2 aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-primary aria-selected:after:border-b-3"
+      >
+        <span lang={locale} class="type-label">
+          {localeName(locale)}
+        </span>
+        <span
+          data-locale-status
+          class="text-muted-foreground text-xs group-data-[status=missing]:font-medium group-data-[status=missing]:text-foreground"
+        />
+        <span data-locale-invalid hidden class="font-medium text-destructive text-xs">
+          {t('admin.localeTabs.invalid')}
+        </span>
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import { createLocaleTabsBinding } from './locale-tabs-behavior'
+
+  createLocaleTabsBinding()()
+</script>

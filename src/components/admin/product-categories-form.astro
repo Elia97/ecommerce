@@ -1,0 +1,37 @@
+---
+import type { CategoryChoice } from '@/lib/admin/catalog-rows'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import ChoiceListForm from './choice-list-form.astro'
+
+interface Props {
+  productId: string
+  choices: CategoryChoice[]
+  linked: CategoryChoice[]
+}
+
+const { productId, choices, linked } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+---
+
+<ChoiceListForm
+  title={t('admin.categories.title')}
+  description={t('admin.productCategories.description')}
+  marker={{ 'data-product-categories-form': '', 'data-product-id': productId }}
+  choices={choices}
+  selected={linked}
+  rowLabel={t('admin.productCategories.row')}
+  placeholder={t('admin.productCategories.choose')}
+  addLabel={t('admin.productCategories.add')}
+  submitLabel={t('admin.productCategories.submit')}
+/>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createProductCategoriesFormBinding } from './relation-behavior'
+
+  createProductCategoriesFormBinding(actions.admin.saveProductCategories)()
+</script>

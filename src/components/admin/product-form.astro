@@ -1,0 +1,109 @@
+---
+import Button from '@/components/ui/button.astro'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldLabel } from '@/components/ui/field'
+import Input from '@/components/ui/input.astro'
+
+import type { ProductDetail } from '@/lib/admin/catalog-rows'
+import { CODE_PATTERN } from '@/lib/db/codes'
+import { POSTGRES_INTEGER_MAX } from '@/lib/db/postgres-integer'
+import type { Locale } from '@/lib/db/schema/columns'
+import { SITE } from '@/lib/site'
+
+import { admin } from '@/i18n/admin'
+import { useTranslations } from '@/i18n/translate'
+
+import LocaleTabs from './locale-tabs.astro'
+import ProductFlagField from './product-flag-field.astro'
+import ProductLocaleFields from './product-locale-fields.astro'
+
+interface Props {
+  product?: ProductDetail | undefined
+}
+
+const { product } = Astro.props
+const t = useTranslations(Astro.currentLocale, admin)
+const locales = Object.keys(SITE.localeTags) as Locale[]
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle as="h2" class="text-lg">{t('admin.productForm.title')}</CardTitle>
+  </CardHeader>
+  <CardContent>
+    <form data-product-form data-product-id={product?.id} class="flex flex-col gap-6">
+      <Field>
+        <FieldLabel for="code" required>{t('admin.field.code')}</FieldLabel>
+        <Input
+          id="code"
+          type="text"
+          data-product-field="code"
+          value={product?.code ?? ''}
+          pattern={CODE_PATTERN}
+          title={t('admin.productForm.codeRule')}
+          aria-describedby="code-hint"
+          required
+        />
+        <p id="code-hint" class="text-muted-foreground text-xs">{t('admin.productForm.codeRule')}</p>
+      </Field>
+
+      <fieldset class="flex flex-col gap-4">
+        <legend class="type-label text-sm">{t('admin.productForm.catalog')}</legend>
+        <Field class="sm:max-w-xs">
+          <FieldLabel for="position">{t('admin.productForm.position')}</FieldLabel>
+          <Input
+            id="position"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength={String(POSTGRES_INTEGER_MAX).length - 1}
+            title={t('admin.field.positionRule')}
+            data-product-field="position"
+            value={String(product?.position ?? 0)}
+            aria-describedby="position-hint"
+          />
+          <p id="position-hint" class="text-muted-foreground text-xs">{t('admin.productForm.positionHint')}</p>
+        </Field>
+        {
+          product && (
+            <ProductFlagField
+              id="isPublished"
+              field="isPublished"
+              checked={product.isPublished}
+              label={t('admin.productForm.isPublished')}
+              hint={t('admin.productForm.isPublishedHint')}
+            />
+          )
+        }
+      </fieldset>
+
+      <div class="flex flex-col gap-4">
+        <LocaleTabs prefix="product" />
+        {
+          locales.map((locale) => (
+            <ProductLocaleFields
+              locale={locale}
+              translation={product?.translations.find((translation) => translation.locale === locale)}
+            />
+          ))
+        }
+      </div>
+
+      <p
+        data-form-feedback
+        data-i18n-failed={t('admin.form.saveFailed')}
+        role="alert"
+        class="font-medium text-destructive text-sm empty:sr-only"
+      ></p>
+      <Button type="submit" class="self-start">{t('admin.productForm.submit')}</Button>
+    </form>
+  </CardContent>
+</Card>
+
+<script>
+  import { actions } from 'astro:actions'
+
+  import { createProductFormBinding } from './product-form-behavior'
+
+  createProductFormBinding(actions.admin.saveProduct)()
+</script>
