@@ -79,6 +79,13 @@ prima della build (`docs/ARCHITECTURE.md` § Il livello dati). Chi apre il proge
 
 Su Vercel la chiave delle migrazioni non serve: l'applicazione legge `DATABASE_URL`, con pooling.
 
+**L'autenticazione.** Better Auth firma le sessioni con `BETTER_AUTH_SECRET`
+(`docs/ARCHITECTURE.md` § L'autenticazione): su Vercel, uno per ambiente, generato con
+`openssl rand -base64 32` e creato Plain con `vercel env add BETTER_AUTH_SECRET <ambiente>
+--no-sensitive`. In produzione l'applicazione rifiuta un segreto sotto i 32 caratteri, e una
+variabile Sensitive arriverebbe al deploy di release come `[SENSITIVE]`. Le mail di verifica partono
+con Brevo, quindi chiedono anche `BREVO_API_KEY`.
+
 ### Al cancello
 
 6. Se il committente è un'agenzia e la sua organizzazione ha i ruleset sui repository privati
