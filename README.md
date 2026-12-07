@@ -86,10 +86,12 @@ diretta, che legge `drizzle-kit`. Per ambiente:
 
 - **Production**: il branch di produzione. Le migrazioni non partono dalla build di Vercel: le
   applica prima il deploy di release, con `PRODUCTION_DATABASE_URL` dell'environment `production`.
-- **Preview**: con i branch delle preview accesi nell'integrazione, ogni deploy riceve un branch
-  suo, figlio del branch di produzione, con i dati e lo schema di quel momento. Lo schema di una PR
-  che porta una migrazione non arriva alla sua preview finché non c'è la #49; fino ad allora quella
-  PR si prova in locale.
+- **Preview**: nell'integrazione si accendono i branch delle preview, e ogni deploy riceve un
+  branch suo, figlio del branch di produzione, con i dati e lo schema di quel momento. Lo migra il
+  build: nel progetto Vercel, in Settings → Build and Deployment → Build Command, si accende
+  l'Override con `bash scripts/vercel-build.sh`, così una PR che porta una migrazione la prova sulla
+  sua preview; in produzione lo stesso script costruisce e basta. I branch delle preview si tengono
+  in ordine come in `docs/guides/deploy-ops.md` § Procedure.
 - **Development**: niente su Vercel. In locale le due variabili stanno in `.env`, come in
   `.env.example`, e puntano a un branch `dev`, che si migra con `pnpm db:migrate`.
 
