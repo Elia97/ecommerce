@@ -98,8 +98,8 @@ describe.skipIf(!url)('the catalog on the test branch', () => {
     const boots = await createCategory(db, code('boots'), 1)
     const slug = { locale: 'it' as const, name: 'Scarpe', description: null, slug: code('scarpe') }
 
-    expect(await saveCategoryTranslations(db, shoes ?? '', [slug])).toBe(true)
-    expect(await saveCategoryTranslations(db, boots ?? '', [slug])).toBe(false)
+    expect(await saveCategoryTranslations(db, shoes ?? '', [slug])).toBe('applied')
+    expect(await saveCategoryTranslations(db, boots ?? '', [slug])).toBe('slug-taken')
   })
 })
 
