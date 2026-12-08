@@ -41,7 +41,7 @@ jobs:
           parent_branch: test
           branch_name: ci-${{ github.run_id }}-${{ github.run_attempt }}
           expires_at: ${{ steps.neon.outputs.expires }}
-      - uses: Elia97/officina/actions/ci@v0.22.0
+      - uses: Elia97/officina/actions/ci@v0.22.1
         with:
           e2e: 'true'
           migrate: db:migrate
@@ -58,4 +58,4 @@ jobs:
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: Elia97/officina/actions/review@v0.22.0
+      - uses: Elia97/officina/actions/review@v0.22.1
