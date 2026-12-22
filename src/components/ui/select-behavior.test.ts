@@ -105,4 +105,18 @@ describe('select stays the form-facing source of truth', () => {
     expect(changes).toHaveBeenCalledTimes(1)
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
   })
+
+  it('riporta vuoto un select facoltativo quando si sceglie la voce vuota', async () => {
+    renderSelect({ value: 'preventivo', required: false })
+    await activate()
+
+    trigger().click()
+    listbox().querySelector<HTMLElement>('[data-value=""]')?.click()
+
+    const label = trigger().querySelector('[data-select-value]')
+    expect(native().value).toBe('')
+    expect(label?.textContent).toBe('Scegli')
+    expect(label?.classList.contains('text-muted-foreground')).toBe(true)
+    expect(listbox().querySelector('[aria-selected="true"]')?.getAttribute('data-value')).toBe('')
+  })
 })

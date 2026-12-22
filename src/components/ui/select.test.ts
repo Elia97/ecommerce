@@ -8,8 +8,8 @@ const options = [
   { value: 'quote', label: 'Quote' },
 ]
 
-async function render(value?: string) {
-  const document = await renderToFragment(Select, { props: { options, placeholder: 'Choose', value } })
+async function render(value?: string, props: { required?: boolean; placeholder?: string | undefined } = {}) {
+  const document = await renderToFragment(Select, { props: { options, placeholder: 'Choose', value, ...props } })
   const label = document.querySelector('[data-select-value]')
   return {
     native: document.querySelector('[data-select-native]'),
@@ -17,6 +17,11 @@ async function render(value?: string) {
     selected: Array.from(document.querySelectorAll('[data-select-native] option[selected]'), (option) =>
       option.getAttribute('value'),
     ),
+    placeholder: document.querySelector('[data-select-native] option[value=""]'),
+    listed: Array.from(document.querySelectorAll('[role="option"]'), (option) => [
+      option.getAttribute('data-value'),
+      option.textContent?.trim(),
+    ]),
     label: label?.textContent?.trim(),
     muted: label?.classList.contains('text-muted-foreground'),
   }
@@ -45,6 +50,31 @@ describe('select.astro', () => {
 
     expect(select.selected).toEqual([''])
     expect(select.label).toBe('Choose')
+  })
+
+  it('facoltativo, offre il placeholder come scelta vuota nel nativo e per prima nella listbox', async () => {
+    const select = await render('quote')
+
+    expect(select.placeholder?.hasAttribute('disabled')).toBe(false)
+    expect(select.listed).toEqual([
+      ['', 'Choose'],
+      ['call', 'Call'],
+      ['quote', 'Quote'],
+    ])
+  })
+
+  it('obbligatorio, non lascia scegliere il placeholder', async () => {
+    const select = await render(undefined, { required: true })
+
+    expect(select.placeholder?.hasAttribute('disabled')).toBe(true)
+    expect(select.listed.map(([value]) => value)).toEqual(['call', 'quote'])
+  })
+
+  it('facoltativo senza placeholder, elenca solo le sue opzioni', async () => {
+    const select = await render(undefined, { placeholder: undefined })
+
+    expect(select.placeholder).toBeNull()
+    expect(select.listed.map(([value]) => value)).toEqual(['call', 'quote'])
   })
 
   it('rende il trigger come un combobox che apre una listbox', async () => {

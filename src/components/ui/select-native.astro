@@ -21,7 +21,7 @@ const { options, placeholder, current, triggerClasses, ...rest } = Astro.props
 <select class={cn('flex', triggerClasses)} data-select-native {...rest}>
   {
     placeholder && (
-      <option value="" disabled selected={!current}>
+      <option value="" disabled={rest.required} selected={!current}>
         {placeholder}
       </option>
     )
