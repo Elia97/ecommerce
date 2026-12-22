@@ -45,7 +45,7 @@ const controlClass = lightChrome ? 'text-white hover:text-white/80' : 'text-mute
 
 <header transition:name="site-header" class={cn('w-full', headerClass)}>
   <Container class="flex h-16 items-center justify-between">
-    <a href={href('/')} class={cn('font-semibold text-lg tracking-tight', wordmarkClass)}>{SITE.name}</a>
+    <a href={href('/')} class={cn('type-wordmark', wordmarkClass)}>{SITE.name}</a>
 
     <nav aria-label={t('a11y.primaryNav')} class="hidden items-center gap-6 md:flex">
       {

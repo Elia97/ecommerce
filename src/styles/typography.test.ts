@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { renderToFragment } from '@test/container'
 import { describe, expect, it } from 'vitest'
 
@@ -9,7 +10,7 @@ import SectionLabel from '@/components/ui/section-label.astro'
 
 import { stylesheet, utility } from '../../test/helpers/css-tokens.ts'
 
-const ROLES = ['control', 'label', 'badge', 'heading', 'eyebrow'] as const
+const ROLES = ['control', 'label', 'badge', 'heading', 'eyebrow', 'wordmark'] as const
 const PROPERTIES = ['font-family', 'font-weight', 'text-transform', 'letter-spacing'] as const
 const PRIMITIVES = [
   ['Button', Button, 'control', {}],
@@ -77,4 +78,37 @@ describe.each(HEADING_SIZES)('la taglia %s dei titoli', (size) => {
     expect(classes).toContain(`heading-size-${size}`)
     expect(classes.filter((name) => SIZE_CLASS.test(name.split(':').pop() ?? ''))).toEqual([])
   })
+})
+
+describe.each([
+  ['eyebrow', 'eyebrow-size'],
+  ['nav-link-mobile', 'nav-link-mobile-size'],
+  ['wordmark', 'type-wordmark'],
+])('il corpo di %s', (token, name) => {
+  it('tokens.css porta corpo e interlinea', () => {
+    expect(stylesheet('tokens.css')).toContain(`--${token}-font-size:`)
+    expect(stylesheet('tokens.css')).toContain(`--${token}-line-height:`)
+  })
+
+  it(`${name} li legge, e un leading-* passato da fuori vince`, () => {
+    expect(utility(name)).toContain(`font-size: var(--${token}-font-size);`)
+    expect(utility(name)).toContain(`line-height: var(--tw-leading, var(--${token}-line-height));`)
+  })
+})
+
+it('SectionLabel porta eyebrow-size e nessun corpo suo', async () => {
+  const fragment = await renderToFragment(SectionLabel, { props: { label: 'Save' } })
+  const classes = (fragment.body.firstElementChild?.getAttribute('class') ?? '').split(' ')
+
+  expect(classes).toContain('eyebrow-size')
+  expect(classes.filter((name) => SIZE_CLASS.test(name.split(':').pop() ?? ''))).toEqual([])
+})
+
+it('--font-mono legge --font-stack-mono e ripiega sullo stack mono di Tailwind', () => {
+  const flat = (css: string) => css.replace(/\s+/g, '').replaceAll("'", '"')
+  const theme = readFileSync(new URL('../../node_modules/tailwindcss/theme.css', import.meta.url), 'utf8')
+  const [, stack] = flat(theme).match(/--font-mono:([^;]+);/) ?? []
+
+  expect(stack).toContain('monospace')
+  expect(flat(stylesheet('globals.css'))).toContain(`--font-mono:var(--font-stack-mono,${stack});`)
 })

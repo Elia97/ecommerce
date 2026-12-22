@@ -96,6 +96,10 @@ head).
   `typography.css`, e un design con titoli più grandi cambia i token, non la variante.
   L'interlinea cede a un `leading-*` passato da fuori, come quella di `text-*`.
 
+  Allo stesso modo l'eyebrow ha `--eyebrow-font-size` e `--eyebrow-line-height`, ridefiniti da `sm`
+  e da `2xl` e letti dalla utility `eyebrow-size`, e le voci del menu mobile hanno
+  `--nav-link-mobile-font-size` e `--nav-link-mobile-line-height`, letti da `nav-link-mobile-size`.
+
   L'eyebrow prende il colore da `--eyebrow-color`, che sta in `light.css` e in `dark.css` perché
   nomina `--primary`. Sopra una foto nessun colore del testo regge da solo, e lì si accende il fondo:
   `--eyebrow-background`, `--eyebrow-padding` ed `--eyebrow-radius`, spenti di default. Misurato in
@@ -126,6 +130,13 @@ head).
   passa nello slot: `<span slot="marker" aria-hidden="true" class="h-0.5 w-6 bg-current"></span>`.
   `src/styles/typography.test.ts` e `src/components/ui/section-label.test.ts` verificano token,
   utility e primitive.
+- **Il marchio scritto è un ruolo solo, in tre posti.** Il nome del sito nell'intestazione, nel piè
+  di pagina e nel menu mobile porta la utility `type-wordmark`, che legge `--wordmark-*`: i quattro
+  assi degli altri ruoli più `--wordmark-font-size` e `--wordmark-line-height`. Il colore resta una
+  classe del componente, perché nell'intestazione dipende dall'hero.
+- **Il font mono ha il suo aggancio.** `--font-mono` in `globals.css` legge `--font-stack-mono` e
+  ripiega sullo stack mono di Tailwind, che dà lo stesso font a `code`, `kbd`, `samp` e `pre`. Un
+  design con i badge in mono riassegna `--badge-font-family: var(--font-mono)`.
 - **Anche misure, contorno, hover e focus dei controlli sono token.** `tokens.css` porta le misure:
   - altezza e corpo di ogni taglia di `Button`, da `--control-sm-height` e `--control-sm-font-size`
     fino a `--control-xl-*`;
@@ -195,8 +206,9 @@ head).
 - `src/styles/globals.css` — l'orchestratore: la catena di `@import`, `@custom-variant dark` (nella
   forma ufficiale v4 `&:where(.dark, .dark *)`), il rimappaggio `@theme inline` verso le utility, il
   layer di base e il CSS delle animazioni.
-- `src/styles/typography.css` — le utility `type-*` dei ruoli tipografici, ciascuna sui quattro
-  token del suo ruolo in `tokens.css`. La importa `globals.css`.
+- `src/styles/typography.css` — le utility `type-*` dei ruoli tipografici, ciascuna sui token del suo
+  ruolo in `tokens.css`, e quelle dei corpi, `heading-size-*`, `eyebrow-size` e
+  `nav-link-mobile-size`. La importa `globals.css`.
 - `src/styles/sources.css` — i `@source` e `@source not` che allargano o restringono la scansione
   di Tailwind, una voce per riga. La importa `globals.css`, e un template derivato ci aggiunge in
   coda le sue righe.
