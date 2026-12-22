@@ -11,7 +11,13 @@ head).
   `--brand-*` regge `--primary`, `--accent` e `--ring`, che si appoggiano a lei e non a
   `--neutral-*`, quindi dare a un cliente il suo colore non chiede di modificare `light.css` o
   `dark.css`. Arriva coi valori neutri, quindi l'aspetto di default è acromatico: si sostituiscono i
-  gradini, non i ruoli. Quando il design chiede un altro ruolo, come un primario che non è il
+  gradini, non i ruoli. Le rampe hanno i gradini che i ruoli usano più `--neutral-300`,
+  `--neutral-400` e `--brand-300`, i gradini chiari che un'identità chiede su un fondo scuro.
+  L'anello di focus ha un gradino per tema: `--brand-500` nel chiaro, `--brand-300` nello scuro,
+  perché un colore di marchio che regge 3:1 sul fondo chiaro di solito non lo regge sull'isola
+  scura. Accanto a `--primary`, che è il gradino più scuro della rampa, il ruolo `--brand`, con
+  `--brand-foreground`, porta il colore del marchio come riempimento: `--brand-700` nel chiaro e
+  `--brand-300` nello scuro, ed è la variante `brand` di `Button`. Quando il design chiede un altro ruolo, come un primario che non è il
   gradino scuro della rampa o un fondo bianco al posto del quasi bianco, un derivato sposta quel
   ruolo su un altro gradino in `light.css` e `dark.css`, e le chiavi restano quelle. Non serve un
   foglio a parte: `src/styles/contrast.test.ts` legge proprio quei due fogli, e verifica le coppie
@@ -81,8 +87,14 @@ head).
 
   Ogni fascia scrive tutte e quattro le proprietà. Un'utility con una proprietà sola esce dopo le
   classi di Tailwind, e vincerebbe su un `font-bold` passato da fuori. La famiglia di default è
-  `--font-display`, quella dei webfont registrati. I corpi restano nelle varianti di
-  `headingVariants`: sono responsivi, e un design che li cambia cambia la variante.
+  `--font-display`, quella dei webfont registrati.
+
+  Anche i corpi dei titoli sono token: `tokens.css` porta per ogni taglia di `Heading`, da `display`
+  a `h4`, `--heading-<taglia>-font-size` e `--heading-<taglia>-line-height`, sui gradini
+  `--text-*` di Tailwind, e li ridefinisce con `@variant sm` e `@variant 2xl` come il container.
+  Le varianti di `headingVariants` li leggono con le utility `heading-size-<taglia>` di
+  `typography.css`, e un design con titoli più grandi cambia i token, non la variante.
+  L'interlinea cede a un `leading-*` passato da fuori, come quella di `text-*`.
 
   L'eyebrow prende il colore da `--eyebrow-color`, che sta in `light.css` e in `dark.css` perché
   nomina `--primary`. Sopra una foto nessun colore del testo regge da solo, e lì si accende il fondo:

@@ -90,6 +90,64 @@ describe('sendTransactionalEmail on a staging site', () => {
   })
 })
 
+describe('sendTransactionalEmail asking to bypass the staging filter', () => {
+  const VISITOR = { email: 'visitor@other.test' }
+
+  it('sends to recipients outside the list, logging how many without naming them', async () => {
+    const brevo = await importStagingBrevo('ops@example.test')
+    const fetchMock = stubResolvedFetch(okResponse())
+    const warn = silenceWarnings()
+
+    const result = await brevo.sendTransactionalEmail({ ...emailTo(OPS, VISITOR), bypassStagingFilter: true })
+
+    expect(result).toEqual({ ok: true })
+    expect(sentRecipients(fetchMock)).toEqual([OPS, VISITOR])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('1 recipient(s) outside STAGING_EMAIL_RECIPIENTS'))
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('visitor@other.test')
+  })
+
+  it('sends even when the list is unset', async () => {
+    const brevo = await importStagingBrevo()
+    const fetchMock = stubResolvedFetch(okResponse())
+    silenceWarnings()
+
+    await brevo.sendTransactionalEmail({ ...emailTo(VISITOR), bypassStagingFilter: true })
+
+    expect(sentRecipients(fetchMock)).toEqual([VISITOR])
+  })
+
+  it('keeps the request out of the body posted to Brevo', async () => {
+    const brevo = await importStagingBrevo('ops@example.test')
+    const fetchMock = stubResolvedFetch(okResponse())
+
+    await brevo.sendTransactionalEmail({ ...emailTo(OPS), bypassStagingFilter: true })
+
+    expect(fetchMock.mock.calls[0]?.[1]?.body).not.toContain('bypassStagingFilter')
+  })
+
+  it('logs nothing when every recipient is already on the list', async () => {
+    const brevo = await importStagingBrevo('ops@example.test')
+    stubResolvedFetch(okResponse())
+    const warn = silenceWarnings()
+
+    await brevo.sendTransactionalEmail({ ...emailTo(OPS), bypassStagingFilter: true })
+
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('still filters a later send that does not ask', async () => {
+    const brevo = await importStagingBrevo('ops@example.test')
+    const fetchMock = stubResolvedFetch(okResponse())
+    silenceWarnings()
+
+    await brevo.sendTransactionalEmail({ ...emailTo(VISITOR), bypassStagingFilter: true })
+    const result = await brevo.sendTransactionalEmail(emailTo(VISITOR))
+
+    expect(result).toEqual({ ok: true, skipped: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('upsertContact on a staging site', () => {
   it('never writes to the contact list, even for a listed address', async () => {
     const brevo = await importStagingBrevo('visitor@example.test')

@@ -113,6 +113,13 @@ describe('isNoindexPath', () => {
   it('leaves the home alone', () => {
     expect(isNoindexPath('/')).toBe(NOINDEX_PATHS.includes('/'))
   })
+
+  it('keeps the content panel and its sign-in page out of the index and the sitemap', () => {
+    for (const path of ['/pannello', '/pannello/accesso']) {
+      expect(isNoindexPath(path), path).toBe(true)
+      expect(isExcludedFromSitemap(`https://example.com${path}`), path).toBe(true)
+    }
+  })
 })
 
 describe('con / in una lista', () => {

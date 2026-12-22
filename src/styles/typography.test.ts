@@ -53,3 +53,28 @@ describe.each(PRIMITIVES)('%s', (_name, primitive, role, props) => {
     expect(classes.filter((name) => TYPOGRAPHY_CLASS.test(name.split(':').pop() ?? ''))).toEqual([])
   })
 })
+
+const HEADING_SIZES = ['display', 'h1', 'h2', 'h3', 'h4'] as const
+const SIZE_CLASS = /^text-(?:xs|sm|base|lg|\d?xl)$/
+
+describe.each(HEADING_SIZES)('la taglia %s dei titoli', (size) => {
+  it('tokens.css porta corpo e interlinea', () => {
+    expect(stylesheet('tokens.css')).toContain(`--heading-${size}-font-size:`)
+    expect(stylesheet('tokens.css')).toContain(`--heading-${size}-line-height:`)
+  })
+
+  it(`heading-size-${size} li legge, e un leading-* passato da fuori vince`, () => {
+    expect(utility(`heading-size-${size}`)).toContain(`font-size: var(--heading-${size}-font-size);`)
+    expect(utility(`heading-size-${size}`)).toContain(
+      `line-height: var(--tw-leading, var(--heading-${size}-line-height));`,
+    )
+  })
+
+  it('Heading porta la utility e nessun corpo suo', async () => {
+    const fragment = await renderToFragment(Heading, { props: { size }, slots: { default: 'Save' } })
+    const classes = (fragment.body.firstElementChild?.getAttribute('class') ?? '').split(' ')
+
+    expect(classes).toContain(`heading-size-${size}`)
+    expect(classes.filter((name) => SIZE_CLASS.test(name.split(':').pop() ?? ''))).toEqual([])
+  })
+})

@@ -6,6 +6,8 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@astrojs/vercel@11.0.1'
   - '@elia97/officina@0.22.1'
+  - '@elia97/officina@0.24.0'
+  - '@elia97/pannello@0.4.0'
 
 # TODO: togliere ogni override quando il pacchetto che lo tira dentro pubblica una release che
 # risolve l'avviso da sé — `pnpm why <pkg>` dice quando.

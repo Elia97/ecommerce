@@ -1,4 +1,3 @@
-import type { ImageFunction } from 'astro:content'
 import { z } from 'astro/zod'
 
 // [HARD] Gli schemi di contenuto sono stretti: un `z.object` normale SCARTA le chiavi
@@ -16,17 +15,13 @@ function isAllowedCtaUrl(value: string): boolean {
 }
 
 export const ctaSchema = z.strictObject({
-  label: z.string().min(1),
-  url: z.string().min(1).refine(isAllowedCtaUrl, {
-    message: 'url must be a relative path (/…), an anchor (#…) or an http(s)/mailto/tel URL',
-  }),
+  label: z.string().min(1).meta({ label: 'Testo del pulsante' }),
+  url: z
+    .string()
+    .min(1)
+    .refine(isAllowedCtaUrl, {
+      message: "Scrivi un percorso del sito (/…), un'ancora (#…) o un indirizzo http, https, mailto o tel",
+    })
+    .meta({ label: 'Collegamento', hint: 'Un percorso del sito, come /contatti, o un indirizzo completo' }),
 })
 export type Cta = z.infer<typeof ctaSchema>
-
-export function imageSchema(image: ImageFunction) {
-  return z.strictObject({ src: image(), alt: z.string() })
-}
-
-export function backgroundSchema(image: ImageFunction) {
-  return z.strictObject({ src: image() })
-}

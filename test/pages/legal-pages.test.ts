@@ -44,6 +44,7 @@ describe.each(Object.keys(pages) as LegalPage[])('/en/%s con due lingue configur
     await renderEnglish(page, {
       PUBLIC_IUBENDA_COOKIE_POLICY_ID: POLICY_ID,
       PUBLIC_IUBENDA_COOKIE_POLICY_IDS: `en:${ENGLISH_POLICY_ID}`,
+      IUBENDA_DOCUMENTS_API: 'true',
     })
 
     expect(fetchSpy.mock.calls.map(([url]) => String(url))).toEqual([
@@ -51,9 +52,25 @@ describe.each(Object.keys(pages) as LegalPage[])('/en/%s con due lingue configur
     ])
   })
 
+  it("con l'API dei documenti spenta non chiede niente, e porta alla policy inglese su iubenda.com", async () => {
+    const fetchSpy = mockIubenda()
+    const document = await renderEnglish(page, {
+      PUBLIC_IUBENDA_COOKIE_POLICY_ID: POLICY_ID,
+      PUBLIC_IUBENDA_COOKIE_POLICY_IDS: `en:${ENGLISH_POLICY_ID}`,
+    })
+
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(document.querySelector('a[href^="https://www.iubenda.com/"]')?.getAttribute('href')).toContain(
+      `/privacy-policy/${ENGLISH_POLICY_ID}`,
+    )
+  })
+
   it('senza la coppia inglese non chiede niente, e dice che il documento non è disponibile', async () => {
     const fetchSpy = mockIubenda()
-    const document = await renderEnglish(page, { PUBLIC_IUBENDA_COOKIE_POLICY_ID: POLICY_ID })
+    const document = await renderEnglish(page, {
+      PUBLIC_IUBENDA_COOKIE_POLICY_ID: POLICY_ID,
+      IUBENDA_DOCUMENTS_API: 'true',
+    })
 
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain(useTranslations('en')('legal.unavailable'))

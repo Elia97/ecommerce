@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { collectInlineScriptHashes } from '@/lib/csp/html'
-import { isNoindexPath } from '@/lib/seo/crawl-policy'
+import { isNoindexPath, matchesSubtree } from '@/lib/seo/crawl-policy'
 
-// Le due liste arrivano vuote, quindi niente esercita il ramo positivo finché un fork non
-// aggiunge la sua prima voce in NOINDEX_PATHS.
 vi.mock('@/lib/seo/crawl-policy')
 
 async function run(pathname: string, downstream = new Response('body'), isPrerendered = false): Promise<Response> {
@@ -20,9 +18,11 @@ const PAGE =
 const htmlResponse = (headers: Record<string, string> = {}, status = 200): Response =>
   new Response(PAGE, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers } })
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetModules()
   vi.mocked(isNoindexPath).mockReset()
+  const actual = await vi.importActual<typeof import('@/lib/seo/crawl-policy')>('@/lib/seo/crawl-policy')
+  vi.mocked(matchesSubtree).mockImplementation(actual.matchesSubtree)
 })
 
 afterEach(() => {
@@ -121,5 +121,25 @@ describe('la CSP delle pagine rese a richiesta', () => {
     const response = await run('/login', htmlResponse())
 
     expect(await response.text()).toContain('https://vercel.live')
+  })
+})
+
+describe('the policy of the content panel', () => {
+  it('lets only the content panel upload to Cloudinary', async () => {
+    const panel = await (await run('/pannello', htmlResponse())).text()
+    const login = await (await run('/pannello/accesso', htmlResponse())).text()
+    const other = await (await run('/login', htmlResponse())).text()
+
+    expect(panel).toContain('https://api.cloudinary.com')
+    expect(login).toContain('https://api.cloudinary.com')
+    expect(other).not.toContain('https://api.cloudinary.com')
+  })
+
+  it('lets only the content panel frame its own origin', async () => {
+    const panel = await (await run('/pannello', htmlResponse())).text()
+    const other = await (await run('/login', htmlResponse())).text()
+
+    expect(panel).toContain("frame-src https://www.googletagmanager.com 'self'")
+    expect(other).not.toMatch(/frame-src[^;]*'self'/)
   })
 })

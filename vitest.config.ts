@@ -31,6 +31,7 @@ const astroTests = [
   'src/styles/**/*.test.ts',
   'test/pages/**/*.test.ts',
   'src/middleware.test.ts',
+  'src/lib/panel/registries.test.ts',
 ]
 
 export default defineConfig({

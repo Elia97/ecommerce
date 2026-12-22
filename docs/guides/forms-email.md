@@ -170,8 +170,8 @@ Regole che vale la pena tenere in un progetto:
   invisibile — un contatto che semplicemente non arriva — quindi l'applicazione aspetta di aver
   visto un invio da browser vero passare su un deploy. Il percorso di promozione non richiede
   modifiche al codice: si guardano i log della funzione cercando `bot detected — observe mode` su
-  invii che sai essere umani, e quando restano puliti si imposta `BOTID_ENFORCE=true` (Plain, **mai**
-  Sensitive) nel provider di deploy e si rideploya. La classificazione gira comunque: il flag decide
+  invii che sai essere umani, e quando restano puliti si imposta `BOTID_ENFORCE=true` (Config, **mai**
+  Secret) nel provider di deploy e si rideploya. La classificazione gira comunque: il flag decide
   solo la conseguenza.
 - BotID legge la richiesta dal contesto di Vercel: non c'è niente da passargli a mano.
 - Scalata senza modifiche al codice: **Deep Analysis** dal pannello Vercel (Firewall → Rules; piano
@@ -200,8 +200,11 @@ Regole che vale la pena tenere in un progetto:
 - **Sul sito in prova** (`SITE_URL` su `*.vercel.app`, `deploy-ops.md` § Procedure) le mail partono
   solo verso `STAGING_EMAIL_RECIPIENTS`, indirizzi o domini: gli altri destinatari si scartano con un
   `console.warn` che ne dice il numero e mai gli indirizzi, e se non ne resta nessuno il risultato è
-  `{ ok: true, skipped: true }`, così il form riesce anche per chi collauda. `upsertContact` in prova
-  non scrive mai. Un fornitore che sostituisca Brevo tiene lo stesso filtro.
+  `{ ok: true, skipped: true }`, così il form riesce anche per chi collauda. Un invio che deve
+  arrivare anche in prova, come la conferma di un ordine su un mercato già aperto prima del dominio,
+  lo chiede in modo esplicito con `bypassStagingFilter: true`, una chiamata per volta: passa a tutti
+  i destinatari, e il `console.warn` dice quanti erano fuori elenco. `upsertContact` in prova non
+  scrive mai. Un fornitore che sostituisca Brevo tiene lo stesso filtro.
 - Mittente e destinatario vengono dall'ambiente (`CONTACT_FROM_EMAIL`, `CONTACT_FROM_NAME`,
   `CONTACT_TO_EMAIL` — schema in `astro.config.mjs`, elenco in `.env.example`). Verifica DKIM, SPF e
   DMARC del dominio mittente prima del go-live.

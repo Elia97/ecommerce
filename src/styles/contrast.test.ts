@@ -21,6 +21,7 @@ const TEXT_PAIRS = [
   ['muted-foreground', 'card'],
   ['popover-foreground', 'popover'],
   ['primary-foreground', 'primary'],
+  ['brand-foreground', 'brand'],
   ['secondary-foreground', 'secondary'],
   ['accent-foreground', 'accent'],
   // I due ruoli dello stesso token: l'errore di form è `text-destructive`, il bottone è
@@ -49,11 +50,13 @@ const UI_PAIRS = [
   ['warning', 'muted'],
 ] as const
 
-// `bg-hover-*` di globals.css mescola con `--control-hover-mix` il riempimento di `default` e
+// `bg-hover-*` di globals.css mescola con `--control-hover-mix` il riempimento di `default`, `brand` e
 // `destructive` in button.astro, e il bottone sta sul fondo o dentro una Card.
 const HOVER_PAIRS = [
   ['primary-foreground', 'primary', 'background'],
   ['primary-foreground', 'primary', 'card'],
+  ['brand-foreground', 'brand', 'background'],
+  ['brand-foreground', 'brand', 'card'],
   ['destructive-foreground', 'destructive', 'background'],
   ['destructive-foreground', 'destructive', 'card'],
 ] as const

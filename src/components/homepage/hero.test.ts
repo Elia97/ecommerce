@@ -9,7 +9,7 @@ const props = {
   buttons: [],
 } as const
 
-const background = { src: { src: '/placeholder.jpg', width: 2400, height: 1350, format: 'jpg' } }
+const background = { src: 'https://res.cloudinary.com/demo/image/upload/v1712/site/hero.jpg' }
 
 describe('hero.astro', () => {
   it('renders the title as the page h1, since the hero owns it', async () => {

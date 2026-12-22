@@ -100,12 +100,33 @@ describe('buildCspContent', () => {
     expect(csp).toContain("form-action 'self'")
   })
 
+  it('shows the photos the content panel stores on Cloudinary', () => {
+    expect(directive('img-src')).toContain('https://res.cloudinary.com')
+  })
+
   it('carries no toolbar host outside a preview deploy', () => {
     for (const env of [undefined, 'production', 'development']) {
       const outside = buildCspContent([sha('a=1')], env)
       expect(outside, `VERCEL_ENV=${env ?? 'unset'}`).not.toContain('vercel.live')
       expect(outside, `VERCEL_ENV=${env ?? 'unset'}`).not.toContain('manifest-src')
     }
+  })
+})
+
+describe('buildCspContent on the content panel page', () => {
+  const directive = (name: string, panel: boolean) =>
+    buildCspContent([sha('a=1')], undefined, { panel })
+      .split('; ')
+      .find((d) => d.startsWith(name))
+
+  it('lets only the content panel page upload to Cloudinary', () => {
+    expect(directive('connect-src', true)).toContain('https://api.cloudinary.com')
+    expect(directive('connect-src', false)).not.toContain('https://api.cloudinary.com')
+  })
+
+  it('lets only the content panel page frame its own origin, for the canvas', () => {
+    expect(directive('frame-src', true)).toContain("'self'")
+    expect(directive('frame-src', false)).not.toContain("'self'")
   })
 })
 

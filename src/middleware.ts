@@ -3,7 +3,8 @@ import process from 'node:process'
 
 import { buildCspContent } from '@/lib/csp/directives'
 import { collectInlineScriptHashes, injectCspMeta } from '@/lib/csp/html'
-import { isNoindexPath } from '@/lib/seo/crawl-policy'
+import { PANEL_ROUTE } from '@/lib/panel/route'
+import { isNoindexPath, matchesSubtree } from '@/lib/seo/crawl-policy'
 
 // [HARD] Intestazioni, più la CSP nell'HTML reso a richiesta. Col middlewareMode di default
 // dell'adapter una pagina prerenderizzata lo esegue una volta in build, contro una richiesta
@@ -11,9 +12,10 @@ import { isNoindexPath } from '@/lib/seo/crawl-policy'
 
 const HTML_MEDIA_TYPE = /^text\/html\s*(?:;|$)/i
 
-async function withCspMeta(response: Response): Promise<Response> {
+async function withCspMeta(response: Response, pathname: string): Promise<Response> {
   const html = await response.text()
-  const csp = buildCspContent(collectInlineScriptHashes(html), process.env.VERCEL_ENV)
+  const panel = matchesSubtree(pathname, [PANEL_ROUTE])
+  const csp = buildCspContent(collectInlineScriptHashes(html), process.env.VERCEL_ENV, { panel })
   const headers = new Headers(response.headers)
   headers.delete('Content-Length')
   return new Response(injectCspMeta(html, csp), {
@@ -32,5 +34,5 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (context.isPrerendered || response.body === null) return response
   if (!HTML_MEDIA_TYPE.test(response.headers.get('Content-Type') ?? '')) return response
-  return withCspMeta(response)
+  return withCspMeta(response, context.url.pathname)
 })

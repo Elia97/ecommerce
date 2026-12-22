@@ -10,7 +10,8 @@ di niente, in questo file.
 
 ## Modello di deploy
 
-La produzione esce **solo da un tag di release**, mai da un push su `main`:
+La produzione esce **solo da un tag di release**, mai da un push su `main`, con una sola eccezione,
+il primo deployment di un progetto Vercel nuovo:
 
 - `scripts/vercel-ignore-build.sh` arriva a Vercel da `ignoreCommand` in `vercel.json`, che
   sovrascrive l'*Ignored Build Step* delle impostazioni di progetto (documentazione Vercel,
@@ -25,9 +26,12 @@ La produzione esce **solo da un tag di release**, mai da un push su `main`:
   `deploy.yml` costruisce fuori da Vercel con `vercel build --prod` e carica l'artefatto già pronto
   con `vercel deploy --prebuilt` (documentazione Vercel, `cli/build`): la strada del tag non incontra
   mai questa regola.
-- **I preview esistono dal primo push, la produzione no.** Ogni branch pushato ne riceve uno, ma
-  prima del primo tag di release non esiste nessun deployment di produzione: vale la pena saperlo
-  prima di promettere un link a un cliente.
+- **Il primo deployment di un progetto Vercel è l'eccezione.** Vercel lo tratta sempre come
+  produzione, anche dal push di un branch, e lo costruisce con le variabili di Production; conta
+  anche se fallisce o viene annullato (documentazione Vercel, `deployments/environments` § First
+  deployment). Se riesce resta il live su `*.vercel.app` fino al primo tag di release: vale la pena
+  saperlo prima di promettere un link a un cliente. Da lì in poi ogni branch pushato riceve un
+  preview.
 - Il deploy di produzione è `.github/workflows/deploy.yml`: fa il checkout del **tag** rilasciato
   (non di quello che `main` punta in quel momento), poi il controllo che il tag installi la stessa
   versione di `@elia97/officina` dell'action → `pnpm run check:placeholders` → `vercel pull --prod`
@@ -208,15 +212,15 @@ l'unico segnale disponibile prima del deploy:
 
 | Test | Presidia |
 |---|---|
-| `src/vercel-headers.test.ts` | le sei intestazioni di sicurezza incondizionate, `frame-ancestors 'none'`, e che nessuna fra `default-src`, `script-src`, `style-src`, `connect-src` e `img-src` stia qui dentro |
+| `src/vercel-headers.test.ts` | le sei intestazioni di sicurezza incondizionate, `frame-ancestors 'none'`, e che nessuna fra `default-src`, `script-src`, `style-src`, `connect-src` e `img-src` stia qui dentro; l'eccezione del canvas del pannello, sulla sua sola route e dopo la regola generale |
 | `src/vercel-robots.test.ts` | la regola di noindex su `*.vercel.app`, e che non corrisponda mai al dominio personalizzato |
 | `src/vercel-botid.test.ts` | i rewrite del proxy BotID e la posizione della sovrascrittura di `X-Frame-Options` |
 | `src/vercel-git.test.ts` | `ignoreCommand` e il suo script, più i branch che non ricevono deploy |
 | `src/lib/csp/csp.test.ts` | ogni altra direttiva CSP — vedi § Content-Security-Policy |
 
 L'ordine delle regole conta e i test lo codificano: **vince l'ultima regola di intestazione che
-corrisponde**, quindi la sovrascrittura `SAMEORIGIN` per il percorso di BotID deve stare *dopo* il
-`DENY` globale.
+corrisponde**, quindi le due sovrascritture del `DENY` globale — `SAMEORIGIN` per il percorso di
+BotID, e `SAMEORIGIN` con `frame-ancestors 'self'` per `/pannello/anteprima` — devono stare *dopo*.
 
 I deploy di preview sono in noindex per una regola di intestazione `has: host`, non per
 `src/middleware.ts` — vedi `seo.md` § Deploy di preview.
@@ -240,7 +244,9 @@ La policy si **costruisce dal codice, non si dichiara in `vercel.json`**. Due me
 quello che una CSP in `<meta>` può esprimere:
 
 - `vercel.json` porta `frame-ancestors 'none'` e nient'altro: è l'unica direttiva che una CSP in
-  `<meta>` ignora, quindi deve viaggiare come intestazione.
+  `<meta>` ignora, quindi deve viaggiare come intestazione. Vale `'self'` solo su
+  `/pannello/anteprima`, il canvas che il pannello apre in un iframe della stessa origine: se la
+  route del pannello cambia, in `src/lib/panel/route.ts`, il suo `source` cambia con lei.
 - Tutto il resto sta in un `<meta>` subito dopo `<meta charset>`: una CSP in meta governa solo
   quello che la segue, quindi deve precedere ogni script. Lo scrive `cspIntegration()`
   (`src/lib/csp/integration.ts`, registrata in `astro.config.mjs`) nelle pagine prerenderizzate, e
@@ -419,28 +425,38 @@ rifiuto, e i rifiuti che compaiono solo lì.
 
 ## Ricostruire le pagine legali dopo una modifica alle policy
 
-Le policy di privacy e cookie si scaricano da iubenda **in fase di build**
+`IUBENDA_DOCUMENTS_API` decide da dove si leggono le policy di privacy e cookie. Il banner del
+consenso non ne dipende: riceve l'id di policy in tutti e due i casi.
+
+| Piano iubenda | `IUBENDA_DOCUMENTS_API` | `/privacy` e `/cookie-policy` |
+|---|---|---|
+| Free | spenta, il default | non scaricano niente: dicono che il documento non è disponibile e portano a quello ospitato su iubenda.com |
+| a pagamento, con l'API dei documenti | `true` | portano il testo della policy, scaricato in fase di build |
+
+L'interruttore si crea su Vercel come Config, in produzione e in preview. **Un sito con il piano a
+pagamento lo deve accendere**: lasciato spento, le sue pagine legali passano al link e nessun errore
+lo segnala. Spento, una policy modificata su iubenda si vede subito, perché la pagina la serve
+iubenda; quello che segue vale per l'interruttore acceso.
+
+Le policy si scaricano da iubenda **in fase di build**
 (`src/lib/legal/documents.ts`, pagine prerenderizzate), ognuna con l'id di policy della lingua della
-pagina (`src/lib/legal/policy-id.ts`). Una modifica fatta nel pannello iubenda è
-quindi invisibile al sito vivo finché qualcuno non rideploya, e niente avverte nessuno che i due sono
-andati alla deriva.
+pagina (`src/lib/legal/policy-id.ts`). Una modifica fatta nel pannello iubenda è quindi invisibile al
+sito vivo finché qualcuno non rideploya, e niente avverte nessuno che i due sono andati alla deriva.
 
 - Si pubblica la modifica su iubenda, poi si lancia un deploy di produzione (Actions → Deploy → *Run
   workflow*, senza bisogno di toccare il codice).
-- **[HARD] Configurato significa obbligatorio.** Senza un id di policy per la loro lingua le pagine
-  dichiarano che il documento non è disponibile — è il default del template, e di proposito non è prosa legale
-  segnaposto, che su una pagina viva si legge come una policy vera. Ma una volta che un id C'È, una
-  build di produzione che non riesce a scaricare la policy **fallisce** invece di ricadere sul
-  ripiego: quel ripiego porta un avviso visibile «bozza, non ancora rivista legalmente», e
-  pubblicarlo al posto della policy vera di un cliente per un solo errore di rete passeggero non è
-  una degradazione accettabile. Una build rossa per un iubenda instabile è l'esito economico: si
-  rilancia il deploy. In sviluppo il ripiego resta, così una connessione ballerina non può fermare
-  `astro dev`.
+- **[HARD] Configurato significa obbligatorio**, e configurato vuol dire id e interruttore insieme.
+  Senza un id di policy per la loro lingua le pagine dichiarano che il documento non è disponibile —
+  è il default del template, e di proposito non è prosa legale segnaposto, che su una pagina viva si
+  legge come una policy vera. Con l'id e l'interruttore acceso, invece, una build di produzione che
+  non riesce a scaricare la policy **fallisce**: pubblicare il ripiego al posto della policy vera di
+  un cliente per un solo errore di rete passeggero non è una degradazione accettabile. Una build
+  rossa per un iubenda instabile è l'esito economico: si rilancia il deploy. In sviluppo il ripiego
+  resta, così una connessione ballerina non può fermare `astro dev`.
 - **L'API dei documenti è una funzione a pagamento.** Sul piano gratuito
   `www.iubenda.com/api/privacy-policy/<id>/…/no-markup` risponde `403` con «To access this document
-  via API please upgrade to a higher tier» (verificato il 2026-09-16), quindi con un id di policy
-  impostato la regola qui sopra ferma ogni build di produzione, in locale come su un preview. Su un
-  piano senza API l'id non si imposta e le pagine legali restano il ripiego.
+  via API please upgrade to a higher tier» (verificato il 2026-09-16): con l'interruttore acceso la
+  regola qui sopra ferma ogni build di produzione, in locale come su un preview.
 
 ## Salute e monitoraggio
 
@@ -484,6 +500,14 @@ si merge la release PR che release-please tiene aperta. Il tag, la release GitHu
 produzione seguono da soli; l'URL del deployment viene riportato nel log del job e registrato
 sull'ambiente `production`. Si conferma con `pnpm smoke:prod` contro l'apice.
 
+**La release di soli contenuti** — in un sito con il pannello la release PR che porta soltanto ciò
+che il cliente ha pubblicato si unisce da sola, a CI verde; ogni altra aspetta il merge a mano, come
+sopra. La regola e i suoi casi stanno in § Flusso di release. Una release di soli contenuti ferma
+non si unisce a mano di iniziativa: si guarda perché. Una CI rossa si legge come su ogni PR; senza
+`RELEASE_PLEASE_TOKEN` il job `content-release` lascia un avviso nel log e la PR resta al merge a
+mano; con l'unione automatica spenta nelle impostazioni della repo, `gh pr merge --auto` fallisce e
+il job è rosso, e si rilancia `scripts/bootstrap-github.sh`.
+
 **Controllare una preview** — ogni branch pushato ne riceve una, tranne `main`, `release-please--*` e
 `dependabot/**`, e non serve nessuna PR. Gli host di preview sono in noindex per la regola di
 `vercel.json`; si conferma con `curl -sI https://<preview>.vercel.app/ | grep -i x-robots-tag`.
@@ -502,7 +526,9 @@ per Production e anche per Preview, e `STAGING_EMAIL_RECIPIENTS` con gli indiriz
 collauda. Finché l'host di `SITE_URL` è `*.vercel.app` (`isStagingSite()` in `src/lib/site-url.ts`)
 il sito è **in prova**: `src/lib/vendor/brevo.ts` manda le mail solo ai destinatari dell'elenco e
 scarta gli altri con un log `[brevo]` e un esito `skipped`, quindi il form riesce anche per chi
-collauda fuori elenco; e non scrive niente nella lista dei contatti di Brevo. Canonical, sitemap,
+collauda fuori elenco; e non scrive niente nella lista dei contatti di Brevo. Un invio che deve
+arrivare a chiunque già in prova lo chiede chiamata per chiamata (`forms-email.md` § Il contratto col
+fornitore email). Canonical, sitemap,
 `robots.txt`, OG e JSON-LD puntano all'indirizzo di Vercel, e il `noindex` della regola di
 `vercel.json` su `*.vercel.app` copre anche la produzione.
 
@@ -548,17 +574,18 @@ spedire qualcosa che la strada della release avrebbe preso.
   quando manca **in sviluppo non fa niente ma lo dice, in produzione rifiuta esplicitamente**
   (`BREVO_API_KEY` è il riferimento). Il silenzio è il modo di fallire da evitare: un form che
   «riesce» perdendo il contatto è peggio di un errore.
-- Su Vercel, le variabili che la build deve poter leggere si creano come **Plain**, non Sensitive: la
-  build legge l'ambiente al momento del `vercel pull`, e lì un valore Sensitive non è disponibile
-  (`BOTID_ENFORCE` è l'esempio vivo). Una variabile Sensitive non fallisce nemmeno rumorosamente:
+- Su Vercel, le variabili che la build deve poter leggere si creano come **Config**, non Secret: la
+  build legge l'ambiente al momento del `vercel pull`, e lì un valore Secret non è disponibile
+  (`BOTID_ENFORCE` è l'esempio vivo). Una variabile Secret non fallisce nemmeno rumorosamente:
   arriva come la stringa letterale `[SENSITIVE]`, ed è il motivo per cui gli id di iubenda si
   validano come numerici prima dell'uso (`src/lib/analytics/tracking.ts` per il sito,
   `src/lib/legal/policy-id.ts` per le policy) invece di essere infilati dentro l'URL di un'API. **`vercel env add`
-  salva come Sensitive di default**, quindi si passa `--no-sensitive` e si conferma con un
+  salva come Secret di default**, quindi con Vercel CLI 59 si passa il tipo, per più ambienti in una
+  volta: `vercel env add <NOME> production,preview --type config`. Poi si conferma con un
   `vercel pull` prima di fidarsi, altrimenti la funzione deployata riceve `[SENSITIVE]` come chiave
   API.
 - **[HARD] Quel guasto arriva in produzione e salta la preview.** Il job di release costruisce
-  *fuori* da Vercel (`vercel pull` → `vercel build --prod`), quindi una `PUBLIC_*` Sensitive viene
+  *fuori* da Vercel (`vercel pull` → `vercel build --prod`), quindi una `PUBLIC_*` Secret viene
   incorporata nel bundle come valore vuoto e la funzionalità che la legge smette di fare qualcosa in
   silenzio. Una preview la costruisce *Vercel*, che i valori veri ce li ha, quindi sembra tutto a
   posto: il difetto esiste solo dove nessuno sta guardando.
@@ -612,6 +639,20 @@ spedire qualcosa che la strada della release avrebbe preso.
   proposito dall'altra parte della linea: i suoi aggiornamenti sono `chore(deps)`, quindi una
   dipendenza aggiornata viaggia col primo commit rilasciabile — e una patch di sicurezza che deve
   uscire subito ne ha bisogno di uno, oppure di un lancio manuale di `deploy.yml` su un tag.
+- **La release di soli contenuti si unisce da sola**, ed è l'unica: lo decide, a ogni push su
+  `main`, il job `content-release` di `release-please.yml`, con la regola di
+  `scripts/content-release.ts`. La release PR aperta, quella con l'etichetta `autorelease: pending`,
+  è di soli contenuti quando `@elia97/pannello` è fra le dipendenze di `package.json`, esiste già un
+  tag `v*` e ogni commit da quel tag a `main` ha il titolo `fix(content): …`, senza `!`. Allora il
+  job accende l'unione automatica in squash; altrimenti la spegne, se c'era, perché un commit di
+  codice arrivato dopo non parta con una release già armata. Basta un `chore(deps)` fra i commit, o
+  un `docs`, perché la release aspetti il merge a mano. Il primo tag resta sempre a mano: è la messa
+  online (§ Checklist per il go-live).
+- **L'unione automatica la accende `RELEASE_PLEASE_TOKEN`, mai il `GITHUB_TOKEN`.** Un merge che
+  il `GITHUB_TOKEN` fa scattare spinge su `main` senza far partire nessun workflow, quindi
+  release-please non taglierebbe il tag e il deploy non partirebbe: la release risulterebbe unita
+  con la produzione ferma. Senza il PAT il job si salta con un avviso. L'unione automatica deve
+  anche essere permessa nelle impostazioni della repo, e la permette `scripts/bootstrap-github.sh`.
 
 ## Checklist per il go-live
 
@@ -619,15 +660,21 @@ spedire qualcosa che la strada della release avrebbe preso.
    `pnpm smoke:prod` si rifiuta di girare senza un URL finché è il segnaposto), e
    `pnpm run check:placeholders` esce 0: il job di deploy si ferma su ogni segnaposto rimasto in
    `site.ts`, `company.ts` e nei dizionari, e su `SITE_URL` assente dall'ambiente di produzione.
+   Lo stesso per `CONTACT_FROM_EMAIL`, `CONTACT_FROM_NAME` e `CONTACT_TO_EMAIL`, anche quando
+   bastano i default di `astro.config.mjs`: si creano prima del primo deploy, come Config, in
+   produzione e in preview (`vercel env add <NOME> production,preview --type config`), altrimenti
+   il job si ferma dopo `vercel pull`.
 2. Dominio aggiunto in Vercel, DNS puntato, HTTPS emesso. Si decide l'host canonico (apice o `www`) e
    si dichiara il redirect in `vercel.json`.
 3. Ignored Build Step vuoto nella dashboard: il comando lo dichiara `ignoreCommand` in `vercel.json`,
    e un progetto più vecchio che lo porta anche lì ha due fonti per la stessa regola.
-4. `bash scripts/bootstrap-github.sh` lanciato sul repo (è idempotente).
-5. Secret del repo impostati; la prima PR di release-please mergiata.
-6. DKIM, SPF e DMARC del dominio mittente verificati in Brevo, `CONTACT_*` e `BREVO_API_KEY`
-   impostati nel progetto Vercel. Senza le tre `CONTACT_*` il job di deploy si ferma dopo
-   `vercel pull`.
+4. `bash scripts/bootstrap-github.sh` lanciato sul repo (è idempotente), con `VERCEL_TOKEN`
+   nell'ambiente dopo il collegamento a Vercel, perché il passo 4/5 accenda i deployment di GitHub.
+5. Secret del repo impostati; la prima PR di release-please mergiata a mano, anche in un sito con
+   il pannello: l'unione automatica della release di soli contenuti parte dal secondo tag
+   (§ Flusso di release).
+6. DKIM, SPF e DMARC del dominio mittente verificati in Brevo, `BREVO_API_KEY` impostata nel
+   progetto Vercel.
 7. Un invio vero del form di contatto da un browser visto arrivare; poi si valuta
    `BOTID_ENFORCE=true`.
 8. `pnpm smoke:prod` verde contro l'apice.
@@ -642,5 +689,6 @@ spedire qualcosa che la strada della release avrebbe preso.
     posto in cui una voce mancante nella CSP si manifesta.
 12. **Intestazioni di sicurezza verificate su una preview**: nessuna violazione CSP su nessun tipo di
     pagina, HSTS presente, `X-Robots-Tag` su `*.vercel.app` e assente sull'host di produzione.
-13. **Chi mantiene la policy iubenda conosce la procedura di ricostruzione** qui sopra: una modifica
+13. **`IUBENDA_DOCUMENTS_API` corrisponde al piano iubenda del cliente** (§ Ricostruire le pagine
+    legali). Se è accesa, chi mantiene la policy conosce la procedura di ricostruzione: una modifica
     lì è invisibile finché non si rideploya, e niente lo segnala.

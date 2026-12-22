@@ -1,9 +1,8 @@
 ---
-import { Image } from 'astro:assets'
-
 import Button from '@/components/ui/button.astro'
 import Container from '@/components/ui/container.astro'
 import Heading from '@/components/ui/heading.astro'
+import PanelImage from '@/components/ui/panel-image.astro'
 import Section from '@/components/ui/section.astro'
 import SectionLabel from '@/components/ui/section-label.astro'
 
@@ -28,11 +27,13 @@ const href = (url: string) => ctaHref(Astro.currentLocale, url)
   {
     image && (
       <Fragment>
-        <Image
+        <PanelImage
           src={image.src}
           alt=""
           aria-hidden="true"
-          priority
+          loading="eager"
+          decoding="sync"
+          fetchpriority="high"
           widths={[640, 1024, 1600, 2048]}
           sizes="100vw"
           class="absolute inset-0 -z-10 size-full object-cover"
