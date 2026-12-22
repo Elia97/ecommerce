@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import { PANEL_ROUTE } from '@/lib/panel/route'
+
 // `astro dev` non legge mai vercel.json: la CI è l'unico posto in cui queste intestazioni girano
 // prima di un deploy. Ogni altra direttiva CSP sta in src/lib/csp/, coperta da csp.test.ts.
 
@@ -109,5 +111,28 @@ describe('Content-Security-Policy', () => {
     for (const [, values] of directives) {
       expect(values.join(' ')).not.toContain('api.vercel.com')
     }
+  })
+})
+
+describe('the framing exception of the panel canvas', () => {
+  const canvasRules = config.headers.filter((rule) =>
+    rule.headers.some((entry) => entry.value.includes("frame-ancestors 'self'")),
+  )
+
+  it('opens to its own origin the canvas route alone', () => {
+    expect(canvasRules).toEqual([
+      {
+        source: `${PANEL_ROUTE}/anteprima/:path*`,
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        ],
+      },
+    ])
+  })
+
+  it('comes after the general rule, which it overrides', () => {
+    const general = config.headers.findIndex((rule) => rule.source === '/(.*)' && !rule.has)
+    expect(config.headers.findIndex((rule) => canvasRules.includes(rule))).toBeGreaterThan(general)
   })
 })

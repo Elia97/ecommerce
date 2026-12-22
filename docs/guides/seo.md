@@ -180,7 +180,7 @@ del browser — e viene reso una volta sola da `head.astro`.
   Un progetto ci aggiunge le sue rotte con i file che le producono: una pagina di dettaglio porta il
   suo `[slug].astro` e il file della voce, e le rotte di un'altra lingua portano i loro file.
 - **Non tutte le pagine hanno `lastmod`, e non sempre.** `/privacy` e `/cookie-policy` ne restano
-  senza: il testo arriva da iubenda durante il build, e git non ne conosce la data. In un clone
+  senza: il testo della policy sta su iubenda, e git non ne conosce la data. In un clone
   shallow `git log` attribuisce ogni file al commit di confine, quindi lì `lastmod` si omette, con un
   avviso nel log del build. La data giusta vuole `fetch-depth: 0`, che il deploy ha perché glielo
   dà l'action di officina, mentre `ci.yml`, `lighthouse.yml` e i preview dell'integrazione git di

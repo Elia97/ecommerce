@@ -12,6 +12,8 @@
   --popover-foreground: var(--neutral-950);
   --primary: var(--brand-900);
   --primary-foreground: var(--neutral-50);
+  --brand: var(--brand-700);
+  --brand-foreground: var(--neutral-50);
   --secondary: var(--neutral-100);
   --secondary-foreground: var(--neutral-900);
   --muted: var(--neutral-100);

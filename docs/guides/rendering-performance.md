@@ -279,11 +279,22 @@ non ne emette nessuno. Regole per aggiungerne altri:
 
 ## Immagini
 
-Le immagini locali vivono in `src/assets/**` e passano da `astro:assets`
-(`import { Image } from 'astro:assets'`); quelle guidate dai contenuti si riferiscono a un campo di
-schema `image()`. L'ottimizzazione la fa il servizio Sharp di default di Astro: le pagine
-prerenderizzate emettono in **fase di build** varianti responsive già generate in
-`dist/client/_astro/`, servite come file statici.
+Due strade, decise da chi cambia l'immagine. Quelle dei contenuti le cambia il cliente dal
+pannello: stanno su Cloudinary, con lo schema del pacchetto, e le rende
+`src/components/ui/panel-image.astro`. Quelle del sito, come un logo o un'illustrazione fissa,
+vivono in `src/assets/**` e passano da `astro:assets` (`import { Image } from 'astro:assets'`):
+l'ottimizzazione la fa il servizio Sharp di default di Astro, e le pagine prerenderizzate emettono
+in **fase di build** varianti responsive già generate in `dist/client/_astro/`, servite come file
+statici.
+
+- **`panel-image.astro` chiede a Cloudinary la larghezza giusta.** Un indirizzo
+  `https://res.cloudinary.com/…/image/upload/…` diventa un `srcset` con una variante per ogni
+  valore di `widths`, con `f_auto,q_auto,c_limit,w_<n>` inserito dopo `/upload/`: formato e qualità
+  li sceglie Cloudinary per il browser, e `c_limit` non ingrandisce mai l'originale. Un percorso del
+  sito, come un segnaposto in `public/`, si serve com'è, senza varianti. Lo schema conserva solo
+  `src`, quindi il componente non conosce le dimensioni: dove lo spazio conta, lo fissa il
+  contenitore, con un `aspect-ratio` o con `object-cover` come lo sfondo dell'hero. L'host sta
+  nell'`img-src` di `src/lib/csp/directives.ts`.
 
 - **`sharp` sta in `dependencies`, non in `devDependencies`.** Una pagina `prerender = false` che
   rende `<Image>` non ha varianti di build: le chiede a `/_image`, che gira nella funzione `_render`
@@ -313,16 +324,14 @@ prerenderizzate emettono in **fase di build** varianti responsive già generate 
 - Scrivi `<Image>` con `widths` e `sizes` espliciti (e una `quality` bassa per le foto), così la
   build emette un srcset della dimensione giusta. L'immagine che fa da LCP prende `priority`, che in
   Astro 7 imposta `loading="eager"`, `decoding="sync"` e `fetchpriority="high"`; le altre restano sul
-  caricamento pigro di default.
+  caricamento pigro di default. `panel-image.astro` non ha `priority`: i tre attributi si passano
+  per esteso, come fa l'hero.
 - Passa sempre un `alt` che dica qualcosa; la stringa vuota solo per le immagini puramente
-  decorative. Un'immagine guidata dai contenuti è `imageSchema(image)` di
-  `src/lib/schemas/common.ts`, cioè `{ src, alt }`, resa con `alt={image.alt}`. Uno sfondo dietro un
-  titolo che dice già la cosa è `backgroundSchema(image)`, `{ src }` senza alt, reso con `alt=""`:
-  è lo sfondo facoltativo dell'hero.
-- **Un elenco di immagini di contenuto è `z.array(imageSchema(image))`, mai `array<string>`.** Nel
+  decorative. Un'immagine dei contenuti è `imageSchema()` di `@elia97/pannello`, cioè `{ src, alt }`,
+  resa con `alt={image.alt}`: l'alt è obbligatorio e non vuoto, e il pannello lo chiede accanto alla
+  foto. Uno sfondo dietro un titolo che dice già la cosa è `backgroundSchema()`, `{ src }` senza alt,
+  reso con `alt=""` e `aria-hidden`: è lo sfondo facoltativo dell'hero.
+- **Un elenco di immagini di contenuto è `z.array(imageSchema())`, mai `array<string>`.** Nel
   momento in cui l'alt non ha un posto dove stare nello schema, se lo inventa il markup — e un alt
-  scritto in un componente è la stessa frase su ogni voce.
-- `imageSchema` tipizza l'alt `z.string()` **senza** `.min(1)`: un alt vuoto è la risposta giusta per
-  un'immagine decorativa (che prende anche `aria-hidden`), e il punto è costringere chi scrive a
-  scegliere. Dentro una stessa galleria ogni alt dev'essere **distinto**: sia i lettori di schermo sia
-  Google Immagini li leggono come una lista.
+  scritto in un componente è la stessa frase su ogni voce. Dentro una stessa galleria ogni alt
+  dev'essere **distinto**: sia i lettori di schermo sia Google Immagini li leggono come una lista.

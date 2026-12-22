@@ -8,8 +8,8 @@ interface TrackingConfig {
   cookiePolicyId: string
 }
 
-// Le variabili "sensitive" di Vercel arrivano a un pull prebuilt come la stringa letterale
-// [SENSITIVE]: queste si creano Plain, perché la build legge l'ambiente al `vercel pull`.
+// Le variabili Secret di Vercel arrivano a un pull prebuilt come la stringa letterale
+// [SENSITIVE]: queste si creano Config, perché la build legge l'ambiente al `vercel pull`.
 function numericId(value: string | undefined): string {
   const id = value ?? ''
   return /^\d+$/.test(id) ? id : ''

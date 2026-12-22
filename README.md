@@ -38,9 +38,14 @@ commerciale: brief, decisioni, stima e verbali stanno nel sistema; qui si scrive
 
 1. Su GitHub, da `Elia97/ecommerce`, **«Use this template» → «Create a new repository»**, privato,
    sotto il tuo account e non nell'organizzazione del committente (non `git clone`, che si
-   trascinerebbe dietro la storia git e i tag di release di questo repo). L'account deve avere
-   GitHub Pro prima del passo 8: con GitHub Free un repository privato non ha i ruleset, e senza
-   quello su `main` la PR obbligatoria e il check `ci` restano una convenzione.
+   trascinerebbe dietro la storia git e i tag di release di questo repo). Con GitHub Free un
+   repository privato non ha i ruleset, e senza quello su `main` la PR obbligatoria e il check `ci`
+   restano una convenzione. Prima del passo 8 si sceglie quindi una di due strade:
+   - **GitHub Pro sull'account**, e il repo resta privato: è la strada di un progetto cliente;
+   - **il repository pubblico**, per un progetto senza niente di riservato: GitHub Free i ruleset sui
+     repository pubblici li ha. Chiunque vede tutto, non solo il codice di oggi: la storia git
+     dall'inizio, con nome ed email degli autori dei commit, `docs/ROADMAP.md`, issue, PR e log
+     delle Actions. Ciò che è già in un commit si vede anche se un commit dopo l'ha tolto.
 2. Clonalo nella cartella del progetto del sistema (`progetti/<id>/repo/`), poi `corepack enable &&
    pnpm install`: installa dipendenze e hook git (lefthook).
 3. **Metti dependabot in pausa**. Il primo giro è già partito: «Use this template» crea il commit
@@ -109,9 +114,9 @@ stesso modo, finché il pannello non avrà la gestione degli utenti.
 
 **L'autenticazione.** Better Auth firma le sessioni con `BETTER_AUTH_SECRET`
 (`docs/ARCHITECTURE.md` § L'autenticazione): su Vercel, uno per ambiente, generato con
-`openssl rand -base64 32` e creato Plain con `vercel env add BETTER_AUTH_SECRET <ambiente>
---no-sensitive`. In produzione l'applicazione rifiuta un segreto sotto i 32 caratteri, e una
-variabile Sensitive arriverebbe al deploy di release come `[SENSITIVE]`. Le mail di verifica partono
+`openssl rand -base64 32` e creato Config con `vercel env add BETTER_AUTH_SECRET <ambiente>
+--type config`. In produzione l'applicazione rifiuta un segreto sotto i 32 caratteri, e una
+variabile Secret arriverebbe al deploy di release come `[SENSITIVE]`. Le mail di verifica partono
 con Brevo, quindi chiedono anche `BREVO_API_KEY`.
 
 ### Al cancello
@@ -120,7 +125,7 @@ con Brevo, quindi chiedono anche `BREVO_API_KEY`.
    (GitHub Team o Enterprise Cloud), trasferisci il repo all'organizzazione, aggiorna `origin`
    (`git remote set-url origin …`) e verifica che l'app Vercel sia installata sull'organizzazione
    di destinazione, altrimenti il collegamento git del progetto si rompe. Con un'organizzazione su
-   GitHub Free il repo resta sul tuo account, che ha GitHub Pro dal passo 1.
+   GitHub Free il repo resta sul tuo account, con la strada scelta al passo 1.
 7. Riallinea lo scaffold al template corrente, che nel frattempo è cambiato: `git remote add
    template git@github.com:Elia97/ecommerce.git`, `git fetch template`, `git diff HEAD
    template/main -- ':!docs' ':!README.md' ':!.github/dependabot.yml'`. Le storie sono scorrelate:
@@ -130,14 +135,27 @@ con Brevo, quindi chiedono anche `BREVO_API_KEY`.
    dependabot, merge solo in squash, permessi Actions per release-please, e il ruleset su `main` (PR
    obbligatoria, `ci` come check richiesto, branch aggiornato prima del merge, nessun push diretto).
    Su un repository privato il ruleset chiede GitHub Pro sull'account, o GitHub Team
-   sull'organizzazione (passi 1 e 6): senza, lo script si ferma al passo 4/4, dice che cosa manca ed
-   esce con errore. Si può rilanciare quando si vuole, anche dopo l'upgrade: ogni passo è
-   idempotente. Non ricorrere ad `ADMIN_BYPASS=1`: su un progetto cliente rimette `ci` al rango di
-   suggerimento.
+   sull'organizzazione (passi 1 e 6); su uno pubblico basta GitHub Free. Se la strada scelta è il
+   repository pubblico, si rende pubblico adesso, prima dello script:
+   `gh repo edit --visibility public --accept-visibility-change-consequences`. Senza una delle due
+   strade lo script si ferma al passo 5/5, dice che cosa manca ed esce con errore. Si può rilanciare
+   quando si vuole, anche dopo l'upgrade o il cambio di visibilità: ogni passo è idempotente. Non
+   ricorrere ad `ADMIN_BYPASS=1`: su un progetto cliente rimette `ci` al rango di suggerimento.
 9. Collega il repo a un progetto Vercel. L'*Ignored Build Step* non si imposta a mano: lo dichiara
    `ignoreCommand` in `vercel.json`, ed è quello che tiene la produzione legata a un tag di release
    invece che a ogni push. Se il progetto Vercel ce l'ha già impostato dalla dashboard, svuotalo:
    `vercel.json` lo sovrascrive, e due fonti per la stessa regola divergono alla prima modifica.
+   **Il primo deployment del progetto esce come produzione**, anche dal push di un branch: per Vercel
+   lo è sempre, e resta il live su `*.vercel.app`, in `noindex`, fino al primo tag di release. Dal
+   secondo in poi i branch danno preview. Prima di quel push non serve niente, ma il build legge le
+   variabili di Production, non quelle impostate solo per Preview: se `BREVO_API_KEY` c'è già, metti
+   in Production anche quelle del sito in prova (`docs/guides/deploy-ops.md` § Procedure), così il
+   form non scrive a indirizzi veri. Quel build non applica le migrazioni, che in produzione arrivano
+   con il deploy di release: fino al primo tag l'accesso e `/admin` trovano il database senza tabelle.
+   Collegato il progetto, rilancia `VERCEL_TOKEN=… bash scripts/bootstrap-github.sh`: il passo 4/5
+   accende la creazione dei deployment di GitHub sul progetto Vercel, che non si dichiara in
+   `vercel.json` e da cui il pannello dei contenuti legge il link all'anteprima. Al primo giro,
+   senza il token o senza `.vercel/project.json`, quel passo si salta.
 10. Imposta i secret di release (§ Secret di release, sotto): senza `RELEASE_PLEASE_TOKEN` la
     release PR non riceve mai il check `ci` e non si può mergiare. Poi riaccendi ciò che avevi
     spento: `gh workflow enable release-please.yml`. Dependabot no: lo riattiva la milestone
@@ -216,6 +234,10 @@ la CI, con `pnpm run check:links` sulla build.
 - **Pagine a sezioni** (`src/content/homepage/*.yml` per la homepage): un YAML per sezione, accesso
   tipizzato solo tramite `get<Nome>Sections(locale)` — che è anche la cucitura verso un CMS.
   `pnpm gen:collection` ne crea altre.
+- **Pannello dei contenuti** (`/pannello`, da `@elia97/pannello`): il cliente aggiorna testi,
+  foto e liste da solo, entra con un link via email e pubblica con una PR che si unisce a CI verde.
+  Le foto vanno su Cloudinary. Per un sito servono la GitHub App e le variabili di
+  `docs/guides/content-collections.md` § Il pannello dei contenuti.
 - **i18n additiva per costruzione**: la lingua di default tiene per sempre URL senza prefisso e file
   di contenuto PIATTI, quindi una seconda lingua non è mai una ristrutturazione (§ Aggiungere una
   lingua, sotto).
@@ -226,9 +248,10 @@ la CI, con `pnpm run check:links` sulla build.
   sviluppo non fa niente e in produzione rifiuta), email transazionali e interfaccia accessibile
   (`/contatti`). Le convenzioni sono in `docs/guides/forms-email.md`, la configurazione qui sotto.
 - **Pagine di errore e legali**: 404 e 500, più `privacy`, `cookie-policy` e `termini`. Le prime due
-  arrivano da iubenda — scaricate e ripulite in fase di build una volta impostato un id di policy, e
-  fino ad allora dicono che il documento non è disponibile invece di mostrare una bozza che sembra
-  una policy vera. `termini` non ha un corrispettivo ospitato, quindi porta sezioni segnaposto
+  arrivano da iubenda: con l'id di policy portano al documento ospitato su iubenda.com, e con
+  `IUBENDA_DOCUMENTS_API` accesa, su un piano a pagamento, ne scaricano il testo in fase di build.
+  Senza id dicono che il documento non è disponibile, invece di mostrare una bozza che sembra una
+  policy vera. `termini` non ha un corrispettivo ospitato, quindi porta sezioni segnaposto
   scritte a mano dietro un avviso «bozza, da rivedere legalmente».
 - **Consenso e analytics, spenti finché non li configuri**: CMP iubenda e GTM dietro un gate di
   consenso, con i default di Google Consent Mode v2 negati (§ Configurare consenso e analytics,
@@ -278,7 +301,7 @@ non carica nessun tag e non scrive nessun cookie non essenziale. Per accenderlo:
 
 1. Crea per il cliente il sito iubenda con la sua cookie policy, e il container GTM.
 2. Imposta `PUBLIC_GTM_ID`, `PUBLIC_IUBENDA_SITE_ID` e `PUBLIC_IUBENDA_COOKIE_POLICY_ID` — su Vercel
-   come variabili **Plain**, mai Sensitive (una variabile Sensitive arriva alla build come la
+   come variabili **Config**, mai Secret (una variabile Secret arriva alla build come la
    stringa letterale `[SENSITIVE]`). Sono id pubblici che finiscono nel bundle, non segreti. In un
    sito con più lingue iubenda dà un id di policy per lingua: `PUBLIC_IUBENDA_COOKIE_POLICY_ID`
    resta quello della lingua di default, e `PUBLIC_IUBENDA_COOKIE_POLICY_IDS` porta le altre come
@@ -290,11 +313,12 @@ non carica nessun tag e non scrive nessun cookie non essenziale. Per accenderlo:
 4. Verifica su una preview, accettando e rifiutando, con GA4 Realtime e la console aperti: prima del
    consenso a Google non deve arrivare niente, e nessuna richiesta deve essere bloccata dalla CSP.
 
-L'id di policy di una lingua fa passare anche le sue `/privacy` e `/cookie-policy` dalle bozze
-segnaposto ai documenti iubenda ospitati, ed è quello che riceve il banner delle sue pagine; una
-lingua senza il suo id dice che il documento non è disponibile. I documenti vengono scaricati in
-fase di build, quindi una policy modificata su
-iubenda arriva sul sito solo al deploy successivo, e la procedura è in `docs/guides/deploy-ops.md`
+L'id di policy di una lingua è quello che riceve il banner delle sue pagine, e con lui le sue
+`/privacy` e `/cookie-policy` portano al documento ospitato su iubenda.com; una lingua senza il suo
+id dice che il documento non è disponibile. Tutto questo sta nel piano Free. Con un piano che
+comprende l'API dei documenti si imposta anche `IUBENDA_DOCUMENTS_API=true`, e le due pagine portano
+il testo della policy. È scaricato in fase di build, quindi una modifica su iubenda arriva sul sito
+solo al deploy successivo: i due piani e la procedura sono in `docs/guides/deploy-ops.md`
 § Ricostruire le pagine legali dopo una modifica alle policy.
 
 ## Aggiungere un webfont
@@ -397,7 +421,8 @@ Actions:
 - `RELEASE_PLEASE_TOKEN` — PAT fine-grained con `contents:write` e `pull_requests:write`. Serve
   perché la CI non gira sulle PR aperte con il `GITHUB_TOKEN` di default (una protezione di GitHub
   Actions contro la ricorsione): senza, la release PR di release-please non riceverebbe mai il check
-  `ci`.
+  `ci`. Nei siti con il pannello accende anche l'unione automatica della release di soli contenuti
+  (`docs/guides/deploy-ops.md` § Flusso di release).
 - `VERCEL_TOKEN` — token di accesso Vercel (vercel.com/account/tokens).
 - `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` — da `.vercel/project.json`, dopo aver lanciato `vercel
   link` una volta in locale.

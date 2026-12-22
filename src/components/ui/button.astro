@@ -10,6 +10,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-hover-primary border border-transparent',
+        brand: 'bg-brand text-brand-foreground hover:bg-hover-brand border border-transparent',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-transparent',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-hover-destructive border border-transparent',
         outline:
@@ -36,7 +37,7 @@ export const buttonVariants = cva(
     },
     compoundVariants: [
       {
-        variant: ['default', 'secondary', 'destructive', 'accent'],
+        variant: ['default', 'brand', 'secondary', 'destructive', 'accent'],
         class: 'focus-visible:ring-offset-background focus-visible:ring-offset-[length:var(--control-ring-offset)]',
       },
     ],

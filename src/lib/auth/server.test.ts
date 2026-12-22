@@ -117,7 +117,7 @@ describe('authSecret', () => {
   })
 
   it.each([
-    ['the literal Vercel hands over for a Sensitive variable', '[SENSITIVE]'],
+    ['the literal Vercel hands over for a Secret variable', '[SENSITIVE]'],
     ['a missing secret', undefined],
   ])('refuses in production %s', async (_label, value) => {
     vi.stubEnv('PROD', true)

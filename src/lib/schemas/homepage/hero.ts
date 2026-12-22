@@ -1,16 +1,16 @@
-import type { SchemaContext } from 'astro:content'
+import { backgroundSchema } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
-import { backgroundSchema, ctaSchema } from '../common'
+import { ctaSchema } from '../common'
 
-export function heroSectionSchema({ image }: SchemaContext) {
+export function heroSectionSchema() {
   return z.strictObject({
     section: z.literal('hero'),
-    eyebrow: z.string().optional(),
-    title: z.string().min(1),
-    subtitle: z.string().optional(),
-    image: backgroundSchema(image).optional(),
-    buttons: z.array(ctaSchema).max(2).default([]),
+    eyebrow: z.string().optional().meta({ label: 'Occhiello' }),
+    title: z.string().min(1).meta({ label: 'Titolo' }),
+    subtitle: z.string().optional().meta({ label: 'Sottotitolo', widget: 'textarea' }),
+    image: backgroundSchema().optional().meta({ label: 'Sfondo' }),
+    buttons: z.array(ctaSchema).max(2).default([]).meta({ label: 'Pulsanti' }),
   })
 }
 

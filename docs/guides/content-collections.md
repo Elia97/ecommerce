@@ -202,21 +202,84 @@ dettaglio, tutto quello che sta a valle), così la regola non può divergere fra
   scopo altrimenti si legge `cta.cta`; `action` toglie la balbuzie. Vale per qualunque blocco che
   avvolga una singola chiamata all'azione, in entrambi gli archetipi.
 
-## La cucitura verso un CMS (decisione per progetto, ricerca di luglio 2026)
+## Il pannello dei contenuti
 
-Le funzioni `get<Nome>Sections` sono la cucitura dell'adapter: i componenti consumano SOLO il loro
-output tipizzato, quindi un progetto può sostituire il backend dei contenuti reimplementando quelle
-funzioni (un loader in fase di build, o una collection viva per avere freschezza in SSR) e la catena
-Zod → Props resta intatta. Non incorporare un CMS nel template.
+Il cliente aggiorna testi, immagini e liste da solo, in `/pannello`: è `@elia97/pannello`, una
+dipendenza del sito, con il README che ne descrive per intero accesso, moduli, immagini e
+salvataggio. Qui sta ciò che il sito porta dal suo lato.
 
-- Il cliente ha bisogno di modificare da solo QUESTI file: **Sveltia CMS** si sovrappone uno a uno a
-  questa disposizione (file collection con schema per file;
-  `omit_default_locale_from_file_path: true` è esattamente il nostro default piatto con
-  sottocartelle di lingua). Una pagina statica `/admin` per progetto, licenza MIT, costo zero,
-  nessuna ristrutturazione.
-- Il cliente ha bisogno di flussi di approvazione o di modifica visuale: si valutano Sanity o
-  Storyblok progetto per progetto (entrambi con SDK Astro ufficiali; l'editor visuale di Storyblok
-  richiede SSR, che qui c'è già).
+- **I due registri.** `src/lib/panel/pages.ts` elenca le pagine a sezioni, con
+  `definePanelPages`: per ogni sezione il titolo nel menu, il file del contenuto nella lingua di
+  default, lo schema e il componente che la rende. `src/lib/panel/collections.ts` elenca le
+  collection di dati e di documenti, con `definePanelCollections`: cartella, formato `yaml` o
+  `markdown` e schema, con un componente facoltativo per il canvas. Li legge
+  l'integrazione in `astro.config.mjs`, e li scrivono i generatori (§ Punti di iniezione): a mano si
+  tocca solo il titolo che il generatore ha dedotto dal nome.
+- **Le etichette.** Il modulo nasce dallo schema, e ogni campo che chi scrive vede porta
+  `.meta({ label })`, in italiano: un campo senza etichetta compare con il nome della chiave. Un
+  testo lungo prende `widget: 'textarea'`, un suggerimento `hint`. Il discriminante `section` non si
+  etichetta, perché il pannello non lo mostra. Un messaggio d'errore scritto nello schema arriva a
+  chi scrive così com'è: va scritto per lui, in italiano.
+- **Le immagini.** Uno schema di contenuto usa `imageSchema()` e `backgroundSchema()` del pacchetto,
+  mai `image()` di Astro, che accetta solo file locali e che il pannello non sa compilare. `src` è
+  un indirizzo di Cloudinary o un percorso del sito che comincia con `/`, e il componente lo rende
+  con `src/components/ui/panel-image.astro` (`docs/guides/rendering-performance.md` § Immagini).
+- **Il canvas di anteprima.** Accanto al modulo il pannello mostra la sezione com'è sul sito, e la
+  aggiorna mentre si scrive: è un iframe su `/pannello/anteprima`, che rende il `component` del
+  registro dentro il `layout` dato all'integrazione, `src/layouts/document.astro`, il guscio senza
+  header, footer e tracciamento. Una sezione registrata senza `component` resta senza canvas, e il
+  test dei registri la ferma. Nel canvas i testi portano in coda il nome del campo in caratteri
+  invisibili: un componente non confronta un testo libero con un valore fisso, per quello lo schema
+  ha `z.enum`. L'iframe lo ammettono la CSP e un'eccezione di `vercel.json` (`deploy-ops.md`
+  § Content-Security-Policy).
+- **Le Action** si registrano in `src/actions/index.ts` con la chiave `panel`, che la pagina del
+  pannello chiama per nome.
+- **Fuori dall'indice.** `/pannello` sta in `NOINDEX_PATHS` di `src/lib/seo/crawl-paths.ts`, quindi
+  fuori dalla sitemap e con `X-Robots-Tag` sulle sue risposte; non sta in `robots.txt`, che lo
+  annuncerebbe a chiunque lo legga. La sua CSP, scritta dal middleware, ammette
+  `https://api.cloudinary.com` fra le connessioni e `'self'` fra gli iframe, che le altre pagine non
+  hanno.
+
+### Le variabili e la GitHub App di un sito
+
+Le variabili stanno nello schema `env` di `astro.config.mjs`, tutte segrete e facoltative: senza,
+il pannello resta spento, e da fuori risponde 403. Il pacchetto le legge da `process.env`, e il
+loro significato sta nel suo README.
+
+| Che cosa accende | Variabili |
+|---|---|
+| l'accesso con il link via email | `PANEL_SESSION_SECRET` (`openssl rand -base64 32`), `PANEL_ALLOWED_EMAILS`, `PANEL_EMAIL_FROM`, più `BREVO_API_KEY` del form di contatto |
+| il caricamento delle foto | `CLOUDINARY_URL`, dall'account Cloudinary del committente |
+| il salvataggio fuori da `astro dev` | `PANEL_GITHUB_APP_ID`, `PANEL_GITHUB_INSTALLATION_ID`, `PANEL_GITHUB_PRIVATE_KEY` (o `PANEL_GITHUB_PRIVATE_KEY_PATH` in locale), `PANEL_GITHUB_REPO`; `PANEL_BASE_BRANCH` e `PANEL_CONTENT_BRANCH` solo se diversi da `main` e `content/pannello` |
+
+Con `astro dev` e senza la App il pannello scrive sui file del sito, da loopback: è il modo di
+provarlo in locale. In produzione salva con una **GitHub App del sito**, una per sito, creata
+dall'account che possiede la repo:
+
+1. *Settings → Developer settings → GitHub Apps → New GitHub App*, con il nome del sito, senza
+   webhook e installabile solo da quell'account.
+2. Permessi sulla repo: **Contents** e **Pull requests** in lettura e scrittura, **Deployments** in
+   lettura, per il link all'anteprima di Vercel. Nient'altro.
+3. Una chiave privata, generata dalla pagina della App: il `.pem` va in `PANEL_GITHUB_PRIVATE_KEY`,
+   con gli a capo scritti `\n`, e non si conserva altrove.
+4. L'installazione sulla sola repo del sito: il numero in fondo all'indirizzo della pagina
+   dell'installazione è `PANEL_GITHUB_INSTALLATION_ID`, l'*App ID* della pagina della App è
+   `PANEL_GITHUB_APP_ID`.
+5. Le variabili su Vercel, in produzione e nelle preview, come **Config**, e in `.env.example` i
+   loro nomi (`deploy-ops.md` § Variabili d'ambiente).
+6. La creazione dei deployment di GitHub accesa sul progetto Vercel,
+   `gitProviderOptions.createDeployments` a `enabled`: il pannello trova il link all'anteprima nei
+   deployment del commit, e con l'opzione spenta Vercel scrive soltanto lo stato del commit, così
+   il link non compare mai. Non si dichiara in `vercel.json`: la accende il passo 4/5 di
+   `scripts/bootstrap-github.sh`, rilanciato con `VERCEL_TOKEN` nell'ambiente dopo il collegamento
+   del progetto, e la rilegge per conferma.
+
+Pubblica apre una PR dal ramo dei contenuti con l'unione automatica, e la rifiuta se il ruleset di
+`main` non chiede il controllo `ci`: è la regola che `scripts/bootstrap-github.sh` scrive, insieme
+all'unione automatica permessa nelle impostazioni della repo, senza la quale Pubblica fallisce.
+Senza il controllo obbligatorio la PR si unirebbe prima della CI. Unita la PR, il suo
+`fix(content)` arriva in produzione con la release, che si unisce da sola quando porta soltanto
+contenuti (`deploy-ops.md` § Flusso di release).
 
 ## Punti di iniezione dei generatori
 
@@ -242,18 +305,24 @@ silenzioso nulla di fatto):
      marcatore.** Verificato: inserendo sotto `@gen:homepage-imports`, l'`organizeImports` di Biome
      adotta il marcatore come trivia iniziale del nuovo import e lo sposta dentro il blocco ordinato.
 
-  **L'opzione immagine.** Se la sezione porta un'immagine, lo schema riceve
-  `{ image }: SchemaContext` e il campo `image: imageSchema(image)`, il contenuto punta a
-  `src/assets/placeholder.jpg` e il componente rende un `<Image>`. Nell'unione la sezione entra come
-  `<nome>SectionSchema(context)`: il contesto Astro lo passa alla funzione di schema della
-  collection, e se la funzione non ha ancora il parametro il generatore glielo aggiunge.
+  **L'opzione immagine.** Se la sezione porta una foto, lo schema ha il campo
+  `image: imageSchema().meta({ label: 'Foto' })` del pannello, il contenuto parte da
+  `src: '/<IMAGE_SRC>'`, che lo schema accetta e `check:placeholders` ferma al deploy, e il
+  componente la rende con `src/components/ui/panel-image.astro`. Lo schema non riceve il contesto
+  di Astro, e nell'unione la sezione entra come `<nome>SectionSchema()`.
+
+  **Il pannello.** `gen:section` aggiunge la sezione nel `sections` della sua pagina in
+  `src/lib/panel/pages.ts`, con il titolo, il file del contenuto nella lingua di default e lo schema;
+  se la pagina non c'è ancora, la apre.
 - `gen:collection` con la pagina a sezioni crea la collection insieme alla sua prima sezione, perché
   i tipi di zod vogliono almeno un membro nell'unione. La registra in `src/content.config.ts` con il
   `generateId` della homepage, scrive barrel e strato dati, la pagina al percorso scelto con l'`h1`
   dal dizionario e i due marcatori, e la sezione con i template di `gen:section`. Titolo e
   descrizione della pagina entrano nei dizionari come per `gen:page`. Il pre-volo verifica che
   pagina, barrel, strato dati e file della sezione non esistano, che nessuna pagina porti già i
-  marcatori e che le chiavi dei dizionari siano libere.
+  marcatori e che le chiavi dei dizionari siano libere. Nel pannello apre la pagina in
+  `src/lib/panel/pages.ts`, con il titolo dal percorso e la prima sezione; una collection di dati o
+  di documenti entra invece in `src/lib/panel/collections.ts`, con cartella, formato e schema.
 - `gen:page` scrive le chiavi della pagina in ogni dizionario di `src/i18n/strings/`:
   `page.<nome>.title`, e per una pagina statica anche `page.<nome>.description`, che nasce
   `'<PAGE_DESCRIPTION>'` e che `check:placeholders` ferma al deploy. Le scrive in tutti perché

@@ -1,0 +1,25 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import { panelImageSrcset, panelImageUrl } from '@/lib/panel/image-url'
+
+type Props = Omit<HTMLAttributes<'img'>, 'src' | 'srcset' | 'sizes' | 'alt' | 'width' | 'height'> & {
+  src: string
+  alt: string
+  widths: readonly number[]
+  sizes: string
+}
+
+const { src, alt, widths, sizes, loading = 'lazy', decoding = 'async', ...attributes } = Astro.props
+const srcset = panelImageSrcset(src, widths)
+---
+
+<img
+  src={panelImageUrl(src, Math.max(...widths))}
+  srcset={srcset}
+  sizes={srcset === undefined ? undefined : sizes}
+  {alt}
+  {loading}
+  {decoding}
+  {...attributes}
+/>

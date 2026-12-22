@@ -12,7 +12,7 @@ function translatedPolicyId(locale: string): string {
 
 export function iubendaPolicyId(locale: string = DEFAULT_LOCALE): string {
   const id = locale === DEFAULT_LOCALE ? (PUBLIC_IUBENDA_COOKIE_POLICY_ID ?? '') : translatedPolicyId(locale)
-  // Le variabili "sensitive" di Vercel arrivano a un pull prebuilt come la stringa letterale
+  // Le variabili Secret di Vercel arrivano a un pull prebuilt come la stringa letterale
   // [SENSITIVE]; gli id iubenda sono numerici.
   if (id !== '' && !/^\d+$/.test(id)) {
     console.error(`[legal] ignoring non-numeric iubenda policy id for "${locale}" (misconfigured env?)`)

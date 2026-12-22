@@ -20,6 +20,7 @@ export interface SendEmailParams {
   sender: EmailAddress
   replyTo?: EmailAddress
   tags?: string[]
+  bypassStagingFilter?: boolean
 }
 
 export interface UpsertContactParams {
@@ -84,10 +85,18 @@ function isAllowedInStaging(email: string, allowlist: readonly string[]): boolea
   return allowlist.some((entry) => entry === address || entry === domain)
 }
 
-function stagingRecipients(to: EmailAddress[]): EmailAddress[] {
+function stagingRecipients(to: EmailAddress[], bypass: boolean): EmailAddress[] {
   if (!isStagingSite(SITE_URL)) return to
   const allowlist = stagingAllowlist()
   const kept = to.filter((recipient) => isAllowedInStaging(recipient.email, allowlist))
+  if (bypass) {
+    if (kept.length < to.length) {
+      console.warn(
+        `[brevo] staging site — sending to ${String(to.length - kept.length)} recipient(s) outside STAGING_EMAIL_RECIPIENTS on explicit request`,
+      )
+    }
+    return to
+  }
   if (kept.length < to.length) {
     console.warn(
       `[brevo] staging site — dropped ${String(to.length - kept.length)} recipient(s) outside STAGING_EMAIL_RECIPIENTS`,
@@ -97,7 +106,7 @@ function stagingRecipients(to: EmailAddress[]): EmailAddress[] {
 }
 
 export async function sendTransactionalEmail(params: SendEmailParams): Promise<BrevoResult> {
-  const to = stagingRecipients(params.to)
+  const to = stagingRecipients(params.to, params.bypassStagingFilter === true)
   if (to.length === 0) return SKIPPED
   return brevoFetch('/smtp/email', {
     sender: params.sender,

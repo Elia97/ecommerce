@@ -40,3 +40,23 @@
   text-transform: var(--eyebrow-text-transform);
   letter-spacing: var(--eyebrow-letter-spacing);
 }
+@utility heading-size-display {
+  font-size: var(--heading-display-font-size);
+  line-height: var(--tw-leading, var(--heading-display-line-height));
+}
+@utility heading-size-h1 {
+  font-size: var(--heading-h1-font-size);
+  line-height: var(--tw-leading, var(--heading-h1-line-height));
+}
+@utility heading-size-h2 {
+  font-size: var(--heading-h2-font-size);
+  line-height: var(--tw-leading, var(--heading-h2-line-height));
+}
+@utility heading-size-h3 {
+  font-size: var(--heading-h3-font-size);
+  line-height: var(--tw-leading, var(--heading-h3-line-height));
+}
+@utility heading-size-h4 {
+  font-size: var(--heading-h4-font-size);
+  line-height: var(--tw-leading, var(--heading-h4-line-height));
+}

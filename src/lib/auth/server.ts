@@ -21,7 +21,7 @@ const MIN_SECRET_LENGTH = 32
 
 export function authSecret(): string | undefined {
   const secret = getSecret('BETTER_AUTH_SECRET')
-  // [HARD] Una variabile Sensitive di Vercel arriva al deploy di release come `[SENSITIVE]`, e Better
+  // [HARD] Una variabile Secret di Vercel arriva al deploy di release come `[SENSITIVE]`, e Better
   // Auth firmerebbe le sessioni con quella stringa, nota a chiunque.
   if (import.meta.env.PROD && (secret?.length ?? 0) < MIN_SECRET_LENGTH) {
     throw new Error(

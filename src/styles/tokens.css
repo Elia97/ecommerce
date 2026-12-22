@@ -2,6 +2,8 @@
   --neutral-50: oklch(0.985 0 0);
   --neutral-100: oklch(0.97 0 0);
   --neutral-200: oklch(0.922 0 0);
+  --neutral-300: oklch(0.87 0 0);
+  --neutral-400: oklch(0.708 0 0);
   --neutral-500: oklch(0.556 0 0);
   --neutral-700: oklch(0.371 0 0);
   --neutral-800: oklch(0.269 0 0);
@@ -11,6 +13,7 @@
   /* `--primary`, `--accent` e `--ring` in light.css e dark.css si appoggiano a questa rampa. */
   --brand-50: oklch(0.985 0 0);
   --brand-100: oklch(0.97 0 0);
+  --brand-300: oklch(0.87 0 0);
   --brand-500: oklch(0.556 0 0);
   --brand-700: oklch(0.371 0 0);
   --brand-900: oklch(0.205 0 0);
@@ -85,6 +88,35 @@
   --heading-text-transform: inherit;
   --heading-letter-spacing: inherit;
   --heading-display-letter-spacing: var(--tracking-tight);
+
+  --heading-display-font-size: var(--text-4xl);
+  --heading-display-line-height: var(--text-4xl--line-height);
+  --heading-h1-font-size: var(--text-4xl);
+  --heading-h1-line-height: var(--text-4xl--line-height);
+  --heading-h2-font-size: var(--text-3xl);
+  --heading-h2-line-height: var(--text-3xl--line-height);
+  --heading-h3-font-size: var(--text-2xl);
+  --heading-h3-line-height: var(--text-2xl--line-height);
+  --heading-h4-font-size: var(--text-lg);
+  --heading-h4-line-height: var(--text-lg--line-height);
+  @variant sm {
+    --heading-display-font-size: var(--text-6xl);
+    --heading-display-line-height: var(--text-6xl--line-height);
+    --heading-h1-font-size: var(--text-5xl);
+    --heading-h1-line-height: var(--text-5xl--line-height);
+    --heading-h2-font-size: var(--text-4xl);
+    --heading-h2-line-height: var(--text-4xl--line-height);
+    --heading-h3-font-size: var(--text-3xl);
+    --heading-h3-line-height: var(--text-3xl--line-height);
+  }
+  @variant 2xl {
+    --heading-display-font-size: var(--text-7xl);
+    --heading-display-line-height: var(--text-7xl--line-height);
+    --heading-h1-font-size: var(--text-6xl);
+    --heading-h1-line-height: var(--text-6xl--line-height);
+    --heading-h2-font-size: var(--text-5xl);
+    --heading-h2-line-height: var(--text-5xl--line-height);
+  }
 
   --eyebrow-font-family: inherit;
   --eyebrow-font-weight: 500;

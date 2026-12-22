@@ -27,6 +27,7 @@ const BASE: Sources = {
     'https://*.g.doubleclick.net',
     'https://*.google.com',
     'https://cdn.iubenda.com',
+    'https://res.cloudinary.com',
   ],
   'font-src': [
     "'self'",
@@ -79,17 +80,32 @@ const PREVIEW: Sources = {
   'manifest-src': ["'self'", 'https://vercel.com'],
 }
 
+// @elia97/pannello carica le foto su Cloudinary e mostra il canvas in un iframe della stessa origine
+// (il suo README, § Le immagini e § L'anteprima mentre si scrive).
+const PANEL: Sources = {
+  'connect-src': ['https://api.cloudinary.com'],
+  'frame-src': ["'self'"],
+}
+
 // Vercel imposta `VERCEL_ENV` a `preview` solo sui deploy di preview: in produzione, in CI e in
 // locale la variabile non vale `preview`.
 export const isPreviewDeploy = (vercelEnv: string | undefined): boolean => vercelEnv === 'preview'
 
-export function buildCspContent(scriptHashes: readonly string[], vercelEnv?: string): string {
-  const extra: Sources = isPreviewDeploy(vercelEnv) ? PREVIEW : {}
-  const names = [...new Set([...Object.keys(BASE), ...Object.keys(extra)])]
+interface CspScope {
+  panel?: boolean
+}
+
+export function buildCspContent(
+  scriptHashes: readonly string[],
+  vercelEnv?: string,
+  { panel = false }: CspScope = {},
+): string {
+  const extras: Sources[] = [isPreviewDeploy(vercelEnv) ? PREVIEW : {}, panel ? PANEL : {}]
+  const names = [...new Set([...Object.keys(BASE), ...extras.flatMap((extra) => Object.keys(extra))])]
   return names
     .map((name) => {
       const hashes = name === 'script-src' ? scriptHashes.map((hash) => `'${hash}'`) : []
-      return [name, ...(BASE[name] ?? []), ...hashes, ...(extra[name] ?? [])].join(' ')
+      return [name, ...(BASE[name] ?? []), ...hashes, ...extras.flatMap((extra) => extra[name] ?? [])].join(' ')
     })
     .join('; ')
 }

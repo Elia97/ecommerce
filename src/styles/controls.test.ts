@@ -18,7 +18,7 @@ const MEASURES = [
   'field-font-size',
 ]
 const ROLE_TOKENS = ['control-outline-border-color', 'field-focus-border-color', 'field-focus-shadow']
-const FILLED = ['default', 'secondary', 'destructive', 'accent'] as const
+const FILLED = ['default', 'brand', 'secondary', 'destructive', 'accent'] as const
 const TRANSPARENT_BORDER = [...FILLED, 'soft', 'ghost'] as const
 const OPTIONS = [{ value: 'a', label: 'A' }]
 const FIELDS = [
@@ -81,6 +81,7 @@ describe.each(SIZES)('taglia %s', (size) => {
 describe('Button', () => {
   it.each([
     ['default', 'primary'],
+    ['brand', 'brand'],
     ['destructive', 'destructive'],
   ])("%s prende l'hover da --control-hover-mix", async (variant, role) => {
     expect(await classesOf(Button, { variant })).toContain(`hover:bg-hover-${role}`)

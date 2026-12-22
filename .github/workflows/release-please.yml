@@ -23,12 +23,52 @@ jobs:
     steps:
       # GitHub non fa partire nessun workflow sugli eventi generati col GITHUB_TOKEN, quindi la
       # release PR resta senza CI finché non c'è RELEASE_PLEASE_TOKEN (README.md).
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  content-release:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Auto-merge a content-only release PR, and only that one
+        env:
+          # [HARD] Un merge fatto col GITHUB_TOKEN non fa partire il push su main: niente tag, niente deploy.
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::RELEASE_PLEASE_TOKEN not set — a content-only release waits for a manual merge."
+            exit 0
+          fi
+          pr=$(gh pr list --state open --label 'autorelease: pending' --json number,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("release-please--"))][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No open release PR."
+            exit 0
+          fi
+          if [ "$(node scripts/content-release.ts)" = true ]; then
+            echo "Release PR #$pr is content-only: auto-merge on."
+            gh pr merge "$pr" --auto --squash
+          elif [ "$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
+            echo "Release PR #$pr now carries code: auto-merge off."
+            gh pr merge "$pr" --disable-auto
+          else
+            echo "Release PR #$pr carries code: it waits for a manual merge."
+          fi
 
   deploy:
     needs: release-please

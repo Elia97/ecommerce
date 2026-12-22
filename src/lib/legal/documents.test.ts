@@ -8,6 +8,7 @@ const ENGLISH_POLICY_ID = '7654322'
 async function loadWith(id?: string) {
   vi.resetModules()
   if (id !== undefined) vi.stubEnv('PUBLIC_IUBENDA_COOKIE_POLICY_ID', id)
+  vi.stubEnv('IUBENDA_DOCUMENTS_API', 'true')
   return (await import('@/lib/legal/documents')).getLegalDoc
 }
 
@@ -141,6 +142,7 @@ describe('getLegalDoc e iubendaHostedUrl — la lingua della pagina', () => {
     vi.resetModules()
     vi.stubEnv('PUBLIC_IUBENDA_COOKIE_POLICY_ID', POLICY_ID)
     vi.stubEnv('PUBLIC_IUBENDA_COOKIE_POLICY_IDS', `en:${ENGLISH_POLICY_ID}`)
+    vi.stubEnv('IUBENDA_DOCUMENTS_API', 'true')
     const { getLegalDoc, iubendaHostedUrl } = await import('@/lib/legal/documents')
     const fetchSpy = mockFetch({ success: true, content: '<p>Privacy</p>' })
 

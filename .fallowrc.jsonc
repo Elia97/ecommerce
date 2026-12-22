@@ -58,6 +58,10 @@
   // Impone docs/ARCHITECTURE.md § Stratificazione dei sorgenti.
   "boundaries": {
     "zones": [
+      {
+        "name": "registry",
+        "patterns": ["src/lib/panel/pages.ts", "src/lib/panel/collections.ts", "src/lib/panel/registries.test.ts"]
+      },
       { "name": "leaf", "patterns": ["src/lib/**", "src/i18n/**", "src/types/**"] },
       { "name": "components", "patterns": ["src/components/**"] },
       { "name": "layouts", "patterns": ["src/layouts/**"] },
@@ -67,6 +71,7 @@
       }
     ],
     "rules": [
+      { "from": "registry", "allow": ["leaf", "components"] },
       { "from": "leaf", "allow": ["leaf"] },
       { "from": "components", "allow": ["leaf", "components"] },
       { "from": "layouts", "allow": ["leaf", "components", "layouts"] },
