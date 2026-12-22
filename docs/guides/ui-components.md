@@ -557,9 +557,11 @@ tailwind-merge): la forma dell'API di shadcn senza il runtime React o Radix.
   `aria-expanded` e `aria-selected`, Escape, Tab e click fuori) e ridispaccia `change`
   sull'elemento nativo. Il valore iniziale si passa con la prop `value`, che segna l'opzione nel
   `<select>` nativo e nell'etichetta del trigger; un valore che nessuna opzione porta lascia il
-  placeholder. Le primitive con stato nuove seguono questa forma: prima la linea di base senza
-  JavaScript, poi il comportamento in un `*-behavior.ts` fratello agganciato con
-  `createMotionBinding` (vedi `rendering-performance.md`).
+  placeholder. Senza `required` il placeholder è anche la scelta vuota, attiva nel nativo e prima
+  voce della listbox; con `required` resta disabilitato e fuori dalla listbox. Le primitive con
+  stato nuove seguono questa forma: prima la linea di base senza JavaScript, poi il comportamento in
+  un `*-behavior.ts` fratello agganciato con `createMotionBinding` (vedi
+  `rendering-performance.md`).
 - `setupSelects` attiva le radici `[data-select-root]` presenti al caricamento e a ogni
   `astro:page-load`. Una radice aggiunta dopo, come una riga nuova di una griglia, resta il
   `<select>` nativo finché non la si passa a `setupSelect(root)` di `select-behavior.ts`. Una radice

@@ -20,6 +20,7 @@ interface Props extends HTMLAttributes<'select'> {
 
 const { class: className, options, placeholder, value, ...rest } = Astro.props
 const current = options.find((option) => option.value === value)
+const listed = placeholder && !rest.required ? [{ value: '', label: placeholder }, ...options] : options
 
 const triggerClasses = cn(
   'field-text border-input bg-background aria-invalid:border-destructive h-(--field-height) w-full items-center justify-between gap-2 rounded-md border px-3 py-2 focus-visible:border-(--field-focus-border-color) focus-visible:shadow-(--field-focus-shadow) focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
@@ -32,7 +33,7 @@ const triggerClasses = cn(
 
   <SelectTrigger options={options} placeholder={placeholder} current={current} triggerClasses={triggerClasses} />
 
-  <SelectListbox options={options} />
+  <SelectListbox options={listed} />
 </div>
 
 <script>

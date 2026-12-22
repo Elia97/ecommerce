@@ -4,7 +4,7 @@ function selectMarkup(id: string, required: boolean): string {
     <div class="relative" data-select-root>
       <select class="flex" data-select-native id="${id}" name="${id}"${required ? ' required' : ''}
               aria-describedby="${id}-error">
-        <option value="" disabled>Scegli</option>
+        <option value=""${required ? ' disabled' : ''}>Scegli</option>
         <option value="consulenza">Consulenza</option>
         <option value="preventivo">Preventivo</option>
       </select>
@@ -12,6 +12,7 @@ function selectMarkup(id: string, required: boolean): string {
         <span data-select-value></span>
       </button>
       <ul role="listbox" data-select-listbox class="hidden">
+        ${required ? '' : '<li role="option" data-value="" aria-selected="false" tabindex="-1">Scegli</li>'}
         <li role="option" data-value="consulenza" aria-selected="false" tabindex="-1">Consulenza</li>
         <li role="option" data-value="preventivo" aria-selected="false" tabindex="-1">Preventivo</li>
       </ul>
