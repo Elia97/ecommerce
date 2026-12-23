@@ -4,10 +4,12 @@ Template Astro per gli ecommerce, uso personale e freelance: per ogni progetto n
 qui invece di lavorare dentro `ecommerce` stesso. È il secondo dei tre template del sistema, fra
 `vetrina`, di cui è lo spinoff, e `monorepo`.
 
-Ha la base di `vetrina` con tutti i suoi aspetti, e ci aggiungerà quello che serve a un ecommerce:
-dati, utenti, catalogo, ordini e back-office. **Oggi quello strato non c'è ancora**: il repository è
-la base di `vetrina` al commit scritto in `.upstream`, e i cambi della base scendono da lì con il
-cherry-pick (§ Allineamento a vetrina, sotto).
+Ha la base di `vetrina` con tutti i suoi aspetti, e ci aggiunge lo strato ecommerce. **Oggi ci
+sono** lo schema del database, l'autenticazione con i ruoli `staff` e `customer`, con le pagine di
+accesso, e il pannello `/admin`, da cui lo staff gestisce prodotti, categorie, listini, ordini e
+corrieri. **Mancano le pagine pubbliche del negozio**, e carrello, checkout e pagamenti restano ai
+progetti (`docs/ARCHITECTURE.md` § Il livello dati). I cambi della base scendono da `vetrina`, dal
+commit scritto in `.upstream`, con il cherry-pick (§ Allineamento a vetrina, sotto).
 
 **È pubblico, come `vetrina`.** Dai progetti dei clienti sale soltanto lo strato generico, senza
 dati, testi né scelte del cliente.
