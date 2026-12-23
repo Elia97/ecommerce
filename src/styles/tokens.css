@@ -122,9 +122,29 @@
   --eyebrow-font-weight: 500;
   --eyebrow-text-transform: inherit;
   --eyebrow-letter-spacing: inherit;
+  --eyebrow-font-size: var(--text-sm);
+  --eyebrow-line-height: var(--text-sm--line-height);
   --eyebrow-background: transparent;
   --eyebrow-padding: 0;
   --eyebrow-radius: 0;
+  @variant sm {
+    --eyebrow-font-size: var(--text-lg);
+    --eyebrow-line-height: var(--text-lg--line-height);
+  }
+  @variant 2xl {
+    --eyebrow-font-size: var(--text-xl);
+    --eyebrow-line-height: var(--text-xl--line-height);
+  }
+
+  --wordmark-font-family: inherit;
+  --wordmark-font-weight: 600;
+  --wordmark-text-transform: inherit;
+  --wordmark-letter-spacing: var(--tracking-tight);
+  --wordmark-font-size: var(--text-lg);
+  --wordmark-line-height: var(--text-lg--line-height);
+
+  --nav-link-mobile-font-size: var(--text-2xl);
+  --nav-link-mobile-line-height: var(--text-2xl--line-height);
 
   --field-height: 2.5rem;
   --field-font-size: 0.875rem;

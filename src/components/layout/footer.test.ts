@@ -44,6 +44,14 @@ describe('footer.astro', () => {
     for (const { href } of SITE.legal) expect(hrefs).toContain(href)
   })
 
+  it('il marchio prende la tipografia da type-wordmark', async () => {
+    const document = await renderFooter()
+    const classes = document.querySelector('footer p')?.getAttribute('class')?.split(' ') ?? []
+
+    expect(classes).toContain('type-wordmark')
+    expect(classes.filter((name) => /^(?:font-|tracking-|text-(?:sm|base|lg|\d?xl)$)/.test(name))).toEqual([])
+  })
+
   it('collega ogni profilo social che SITE dichiara', async () => {
     mockSocial([PROFILE])
     const document = await renderFooter()

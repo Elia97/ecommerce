@@ -11,7 +11,7 @@ const { label, class: className } = Astro.props
 
 {
   label && (
-    <p class={cn('type-eyebrow flex items-center text-(color:--eyebrow-color) text-sm sm:text-lg 2xl:text-xl', className)}>
+    <p class={cn('type-eyebrow eyebrow-size flex items-center text-(color:--eyebrow-color)', className)}>
       <span class="inline-flex items-center gap-2 rounded-(--eyebrow-radius) bg-(--eyebrow-background) p-(--eyebrow-padding)">
         <slot name="marker">
           <span class="relative flex size-2.5 sm:size-3 2xl:size-4" aria-hidden="true">
