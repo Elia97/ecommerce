@@ -238,6 +238,8 @@ la CI, con `pnpm run check:links` sulla build.
   `pnpm gen:collection` ne crea altre.
 - **Pannello dei contenuti** (`/pannello`, da `@elia97/pannello`): il cliente aggiorna testi,
   foto e liste da solo, entra con un link via email e pubblica con una PR che si unisce a CI verde.
+  La release che ne nasce esce da sola e porta con sé gli aggiornamenti di dipendenze già uniti:
+  unirne uno è anche il via alla sua produzione (`docs/guides/deploy-ops.md` § Procedure).
   Le foto vanno su Cloudinary. Per un sito servono la GitHub App e le variabili di
   `docs/guides/content-collections.md` § Il pannello dei contenuti.
 - **i18n additiva per costruzione**: la lingua di default tiene per sempre URL senza prefisso e file
@@ -425,7 +427,8 @@ Actions:
 - `RELEASE_PLEASE_TOKEN` — PAT fine-grained con `contents:write` e `pull_requests:write`. Serve
   perché la CI non gira sulle PR aperte con il `GITHUB_TOKEN` di default (una protezione di GitHub
   Actions contro la ricorsione): senza, la release PR di release-please non riceverebbe mai il check
-  `ci`. Nei siti con il pannello accende anche l'unione automatica della release di soli contenuti
+  `ci`. Nei siti con il pannello accende anche l'unione automatica della release dei contenuti, e il suo
+  titolare è la persona che un commento avvisa quando del codice la ferma
   (`docs/guides/deploy-ops.md` § Flusso di release).
 - `VERCEL_TOKEN` — token di accesso Vercel (vercel.com/account/tokens).
 - `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` — da `.vercel/project.json`, dopo aver lanciato `vercel

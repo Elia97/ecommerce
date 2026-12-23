@@ -278,8 +278,8 @@ Pubblica apre una PR dal ramo dei contenuti con l'unione automatica, e la rifiut
 `main` non chiede il controllo `ci`: è la regola che `scripts/bootstrap-github.sh` scrive, insieme
 all'unione automatica permessa nelle impostazioni della repo, senza la quale Pubblica fallisce.
 Senza il controllo obbligatorio la PR si unirebbe prima della CI. Unita la PR, il suo
-`fix(content)` arriva in produzione con la release, che si unisce da sola quando porta soltanto
-contenuti (`deploy-ops.md` § Flusso di release).
+`fix(content)` arriva in produzione con la release, che si unisce da sola quando accanto ai
+contenuti non c'è altro codice rilasciabile (`deploy-ops.md` § Flusso di release).
 
 ## Punti di iniezione dei generatori
 

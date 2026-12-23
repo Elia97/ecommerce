@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,14 +45,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Auto-merge a content-only release PR, and only that one
+      - name: Auto-merge a content release PR, and only that one
+        id: release-pr
         env:
           # [HARD] Un merge fatto col GITHUB_TOKEN non fa partire il push su main: niente tag, niente deploy.
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::RELEASE_PLEASE_TOKEN not set — a content-only release waits for a manual merge."
+            echo "::notice::RELEASE_PLEASE_TOKEN not set — a content release waits for a manual merge."
             exit 0
           fi
           pr=$(gh pr list --state open --label 'autorelease: pending' --json number,headRefName \
@@ -60,14 +62,51 @@ jobs:
             echo "No open release PR."
             exit 0
           fi
-          if [ "$(node scripts/content-release.ts)" = true ]; then
-            echo "Release PR #$pr is content-only: auto-merge on."
+          if ! verdict=$(node scripts/content-release.ts); then
+            echo "::error::content-release.ts failed: auto-merge stays off."
+            verdict='{"autoMerge":false,"blockers":[]}'
+          fi
+          if [ "$(jq .autoMerge <<< "$verdict")" = true ]; then
+            echo "Release PR #$pr carries content and nothing else that releases: auto-merge on."
             gh pr merge "$pr" --auto --squash
           elif [ "$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
             echo "Release PR #$pr now carries code: auto-merge off."
             gh pr merge "$pr" --disable-auto
           else
             echo "Release PR #$pr carries code: it waits for a manual merge."
+          fi
+          if [ "$(jq '.blockers | length' <<< "$verdict")" -gt 0 ]; then
+            follower=$(gh api user --jq .login)
+            {
+              echo "pr=$pr"
+              echo "follower=$follower"
+              echo "blockers=$(jq -c .blockers <<< "$verdict")"
+            } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Name the commits that hold a content release, in one comment
+        if: ${{ steps.release-pr.outputs.blockers }}
+        env:
+          # [HARD] Mai col PAT: GitHub non notifica a una persona ciò che fa lei stessa.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ steps.release-pr.outputs.pr }}
+          FOLLOWER: ${{ steps.release-pr.outputs.follower }}
+          BLOCKERS: ${{ steps.release-pr.outputs.blockers }}
+        run: |
+          marker='<!-- content-release -->'
+          list=$(jq -r '.[] | "- \(.sha) `` \(.subject) ``"' <<< "$BLOCKERS")
+          body="$marker
+          @$FOLLOWER questa release porta dei contenuti, ma non si unisce da sola: la fermano questi commit.
+
+          $list
+
+          Esce quando la unisci tu. La regola sta in \`docs/guides/deploy-ops.md\` § Flusso di release."
+          comment=$(gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$comment" -f body="$body" --silent
+          else
+            gh api "repos/{owner}/{repo}/issues/$PR/comments" -f body="$body" --silent
           fi
 
   deploy:
