@@ -60,3 +60,19 @@
   font-size: var(--heading-h4-font-size);
   line-height: var(--tw-leading, var(--heading-h4-line-height));
 }
+@utility type-wordmark {
+  font-family: var(--wordmark-font-family);
+  font-weight: var(--wordmark-font-weight);
+  text-transform: var(--wordmark-text-transform);
+  letter-spacing: var(--wordmark-letter-spacing);
+  font-size: var(--wordmark-font-size);
+  line-height: var(--tw-leading, var(--wordmark-line-height));
+}
+@utility eyebrow-size {
+  font-size: var(--eyebrow-font-size);
+  line-height: var(--tw-leading, var(--eyebrow-line-height));
+}
+@utility nav-link-mobile-size {
+  font-size: var(--nav-link-mobile-font-size);
+  line-height: var(--tw-leading, var(--nav-link-mobile-line-height));
+}

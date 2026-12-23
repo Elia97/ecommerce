@@ -323,17 +323,19 @@ solo al deploy successivo: i due piani e la procedura sono in `docs/guides/deplo
 
 ## Aggiungere un webfont
 
-Il design system legge `--font-stack-base` e `--font-stack-display` (con un fallback a system-ui),
-quindi un webfont è solo configurazione:
+Il design system legge `--font-stack-base` e `--font-stack-display` (con un fallback a system-ui), e
+`--font-stack-mono` (con un fallback allo stack mono di Tailwind), quindi un webfont è solo
+configurazione:
 
 1. In `astro.config.mjs` aggiungi la voce `fonts` (API font di Astro) con
    `cssVariable: '--font-stack-base'` (e/o `--font-stack-display`) e
-   `fallbacks: ['system-ui', 'sans-serif']`.
+   `fallbacks: ['system-ui', 'sans-serif']`; per il mono `cssVariable: '--font-stack-mono'` e
+   `fallbacks: ['ui-monospace', 'monospace']`.
 2. Rendi `<Font cssVariable="--font-stack-base" preload />` nell'`<head>` del guscio
    (`src/layouts/document.astro`).
 
-Nessuna modifica ai componenti né al CSS: `--font-sans` e `--font-display` in `globals.css` puntano
-già a quegli agganci.
+Nessuna modifica ai componenti né al CSS: `--font-sans`, `--font-display` e `--font-mono` in
+`globals.css` puntano già a quegli agganci.
 
 ## Generatori da riga di comando
 

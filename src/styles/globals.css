@@ -108,6 +108,17 @@
   /* `--font-stack-*` è la `cssVariable` dei webfont registrati in astro.config.mjs: README.md § Aggiungere un webfont. */
   --font-sans: var(--font-stack-base, ui-sans-serif, system-ui, sans-serif);
   --font-display: var(--font-stack-display, ui-sans-serif, system-ui, sans-serif);
+  --font-mono: var(
+    --font-stack-mono,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace
+  );
 
   --radius-sm: max(0px, calc(var(--radius) - 4px));
   --radius-md: max(0px, calc(var(--radius) - 2px));
