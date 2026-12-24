@@ -10,9 +10,9 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "www\\.example\\.com" }],
-      "destination": "https://example.com/:path*",
+      "destination": "https://example.com/$1",
       "permanent": true
     }
   ],
