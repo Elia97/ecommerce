@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -51,7 +51,7 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.6",
-    "@astrojs/vercel": "^11.0.22",
+    "@astrojs/vercel": "^12.0.3",
     "@elia97/pannello": "^0.4.0",
     "@lucide/astro": "^1.84.0",
     "@neondatabase/serverless": "^1.2.2",
@@ -74,7 +74,7 @@
     "@elia97/officina": "^0.26.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^4.1.12",
     "drizzle-kit": "^0.31.11",
     "fallow": "^3.51.0",

@@ -7,12 +7,17 @@ const released = {
   lastTag: 'v1.2.0',
   hiddenTypes: ['docs', 'chore', 'ci', 'test', 'build', 'style'],
 }
-const content = { sha: 'c0c0c0c', subject: 'fix(content): team photo (#40)' }
+const code = ['src/components/homepage/hero.astro']
+const content = {
+  sha: 'c0c0c0c',
+  subject: 'fix(content): team photo (#40)',
+  files: ['src/content/homepage/team.yml', 'src/content/homepage/en/team.yml', 'src/content/blog/first-post.md'],
+}
 const silent = { autoMerge: false, blockers: [] }
 
 describe('assessContentRelease', () => {
   it('unisce una release di soli contenuti', () => {
-    const commits = [content, { sha: 'a1a1a1a', subject: 'fix(content): hero text (#41)' }]
+    const commits = [content, { ...content, sha: 'a1a1a1a', subject: 'fix(content): hero text (#41)' }]
     expect(assessContentRelease({ ...released, commits })).toEqual({ autoMerge: true, blockers: [] })
   })
 
@@ -24,7 +29,7 @@ describe('assessContentRelease', () => {
     'build: node 24 (#41)',
     'style: line breaks (#41)',
   ])('unisce i contenuti accanto a «%s»', (subject) => {
-    const commits = [{ sha: 'a1a1a1a', subject }, content]
+    const commits = [{ sha: 'a1a1a1a', subject, files: code }, content]
     expect(assessContentRelease({ ...released, commits })).toEqual({ autoMerge: true, blockers: [] })
   })
 
@@ -44,13 +49,17 @@ describe('assessContentRelease', () => {
     'Revert "fix(content): hero text (#41)"',
   ])('si ferma e nomina «%s» fra i contenuti', (subject) => {
     const blocker = { sha: 'a1a1a1a', subject }
-    const commits = [{ sha: 'b2b2b2b', subject: 'chore(deps): bump astro (#42)' }, blocker, content]
+    const commits = [
+      { sha: 'b2b2b2b', subject: 'chore(deps): bump astro (#42)', files: ['package.json'] },
+      { ...blocker, files: content.files },
+      content,
+    ]
     expect(assessContentRelease({ ...released, commits })).toEqual({ autoMerge: false, blockers: [blocker] })
   })
 
   it.each([
-    ['di solo codice', [{ sha: 'a1a1a1a', subject: 'feat(ui): new section (#41)' }]],
-    ['di soli tipi nascosti', [{ sha: 'a1a1a1a', subject: 'chore(deps): bump astro (#41)' }]],
+    ['di solo codice', [{ sha: 'a1a1a1a', subject: 'feat(ui): new section (#41)', files: code }]],
+    ['di soli tipi nascosti', [{ sha: 'a1a1a1a', subject: 'chore(deps): bump astro (#41)', files: ['package.json'] }]],
     ['senza commit', []],
   ])('non unisce una release %s, e non ha niente da dire', (_case, commits) => {
     expect(assessContentRelease({ ...released, commits })).toEqual(silent)
@@ -62,5 +71,22 @@ describe('assessContentRelease', () => {
 
   it('lascia a mano la release di un sito senza il pannello', () => {
     expect(assessContentRelease({ ...released, hasPanel: false, commits: [content] })).toEqual(silent)
+  })
+})
+
+describe('assessContentRelease, i file di un «fix(content)»', () => {
+  it.each([
+    ['un componente accanto al contenuto', [...content.files, ...code]],
+    ['solo un componente', code],
+    ['uno schema', ['src/lib/schemas/homepage/hero.ts']],
+    ["un'immagine del sito", [...content.files, 'public/team.webp']],
+    ['del codice nella cartella dei contenuti', ['src/content/blog/first-post.mdx']],
+    ['un file fuori da src/content con lo stesso percorso in coda', ['docs/src/content/homepage/hero.yml']],
+    ['nessun file', []],
+  ])('si ferma e nomina un «fix(content)» che tocca %s', (_case, files) => {
+    const blocker = { sha: 'a1a1a1a', subject: 'fix(content): about without photo (#41)' }
+    const held = { autoMerge: false, blockers: [blocker] }
+    expect(assessContentRelease({ ...released, commits: [{ ...blocker, files }, content] })).toEqual(held)
+    expect(assessContentRelease({ ...released, commits: [{ ...blocker, files }] })).toEqual(held)
   })
 })

@@ -83,6 +83,10 @@ posto è cambiato, le ragioni no, e ognuna vale ancora una riga:
 - **`corepack enable` prima di `setup-node`**: la versione di pnpm viene da
   `package.json#packageManager` e quella di Node da `.nvmrc`. Non fissarle mai nel file del workflow,
   o il repo avrà due fonti di verità.
+- **`engines.node` porta la stessa major di `.nvmrc`, fissata (`26.x`)**: è quella che Vercel usa per
+  le build delle preview, sopra l'impostazione del progetto, e un intervallo aperto la fa salire da
+  sola alla major dopo. Il runtime delle funzioni lo scrive `@astrojs/vercel` dalla versione di Node
+  che costruisce, se la conosce: le tre cose si cambiano insieme.
 - **`environment: production`**, così GitHub registra i deployment e più avanti si possono aggiungere
   revisori obbligatori senza toccare il workflow. Resta nel workflow, come i tre segreti di Vercel:
   l'action li riceve come input in `with:`, e li mette nell'`env` dei soli passi che chiamano
@@ -652,15 +656,19 @@ spedire qualcosa che la strada della release avrebbe preso.
   release PR aperta, quella con l'etichetta `autorelease: pending`, si unisce da sola quando
   `@elia97/pannello` è fra le dipendenze di `package.json`, esiste già un tag `v*` e, da quel tag a
   `main`, c'è almeno un `fix(content): …` e ogni altro commit è di un tipo nascosto in
-  `changelog-sections`, con o senza ambito e senza `!`. Allora il job accende l'unione automatica in
-  squash; altrimenti la spegne, se c'era, perché un commit di codice arrivato dopo non parta con una
-  release già armata. La ferma ogni altro titolo: un tipo visibile, un `fix` di un altro ambito, un
-  `!`, un titolo che non è Conventional. Il primo tag resta sempre a mano: è la messa online
-  (§ Checklist per il go-live).
-- **Quando il codice ferma una release con dei contenuti, lo dice un commento sulla release PR**, uno
-  solo, che ogni push su `main` aggiorna: menziona il titolare di `RELEASE_PLEASE_TOKEN` e nomina i
-  commit che la fermano. Lo scrive il `GITHUB_TOKEN`, perché GitHub di norma non notifica a una
-  persona ciò che fa lei stessa. Una release di solo codice non riceve nessun commento.
+  `changelog-sections`, con o senza ambito e senza `!`. **Il titolo da solo non basta**: un
+  `fix(content)` è contenuto se tocca soltanto file `.yml` e `.md` sotto `src/content/`, quelli che
+  il pannello sa scrivere; se tocca anche altro — un componente, uno schema, un dizionario,
+  un'immagine in `public/` — ferma la release come ogni altro codice. Allora il job accende l'unione
+  automatica in squash; altrimenti la spegne, se c'era, perché un commit di codice arrivato dopo non
+  parta con una release già armata. La ferma ogni altro titolo: un tipo visibile, un `fix` di un
+  altro ambito, un `!`, un titolo che non è Conventional. Il primo tag resta sempre a mano: è la
+  messa online (§ Checklist per il go-live).
+- **Quando il codice ferma una release con dei contenuti, lo dice un commento sulla release PR**,
+  uno solo, che ogni push su `main` aggiorna: menziona il titolare di `RELEASE_PLEASE_TOKEN` e
+  nomina i commit che la fermano, compreso un `fix(content)` che porta del codice, anche quando è
+  l'unico. Lo scrive il `GITHUB_TOKEN`, perché GitHub di norma non notifica a una persona ciò che fa
+  lei stessa. Una release senza nessun `fix(content)` non riceve nessun commento.
 - **L'unione automatica la accende `RELEASE_PLEASE_TOKEN`, mai il `GITHUB_TOKEN`.** Un merge che
   il `GITHUB_TOKEN` fa scattare spinge su `main` senza far partire nessun workflow, quindi
   release-please non taglierebbe il tag e il deploy non partirebbe: la release risulterebbe unita

@@ -96,9 +96,11 @@ jobs:
           marker='<!-- content-release -->'
           list=$(jq -r '.[] | "- \(.sha) `` \(.subject) ``"' <<< "$BLOCKERS")
           body="$marker
-          @$FOLLOWER questa release porta dei contenuti, ma non si unisce da sola: la fermano questi commit.
+          @$FOLLOWER questa release ha dei commit \`fix(content)\`, ma non si unisce da sola: la fermano questi commit.
 
           $list
+
+          Un \`fix(content)\` la ferma quando tocca anche file che il pannello non scrive, fuori da \`src/content/\`: è codice sotto un titolo di contenuto.
 
           Esce quando la unisci tu. La regola sta in \`docs/guides/deploy-ops.md\` § Flusso di release."
           comment=$(gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments" \
