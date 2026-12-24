@@ -36,9 +36,17 @@ describe('vercel.json www → apex redirect', () => {
     expect(host.test(apex)).toBe(false)
   })
 
-  it('sends every path to the same path on the apex', () => {
-    expect(wwwRedirect?.source).toBe('/:path*')
-    expect(wwwRedirect?.destination).toBe(`${destination.origin}/:path*`)
+  // Su Vercel `/:path*` non prende la radice: la home resterebbe pubblicata anche su www.
+  it('sends every path, the root included, to the same path on the apex', () => {
+    expect(wwwRedirect?.source).toBe('/(.*)')
+    expect(wwwRedirect?.destination).toBe(`${destination.origin}/$1`)
+  })
+
+  it.each(['/', '/blog/first-post'])('sends %s to the apex', (path) => {
+    const source = new RegExp(`^${wwwRedirect?.source ?? ''}$`)
+
+    expect(path).toMatch(source)
+    expect(path.replace(source, wwwRedirect?.destination ?? '')).toBe(`${destination.origin}${path}`)
   })
 
   // Vercel emette un 308 per `permanent: true` — permanente e che preserva il metodo.
