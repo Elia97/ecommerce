@@ -223,12 +223,14 @@ non ne emette nessuno. Regole per aggiungerne altri:
   direttamente i fratelli, mai il barrel (rischio di ciclo).
 - **[HARD]** `prefers-reduced-motion: reduce` disattiva TUTTE le animazioni. Le guardie
   (`prefersReducedMotion()`, `isDesktopViewport()`, `hasFinePointer()`) sono sicure in SSR, e
-  `prefersReducedMotion()` è la prima riga di ogni impostazione di animazione.
+  `prefersReducedMotion()` è la prima riga di ogni impostazione di animazione. Il cambio della
+  preferenza a pagina aperta sta in un punto solo, `createAnimationBinding`: nessun modulo registra
+  da sé un ascoltatore `matchMedia` per il reduced motion.
 - Convenzione sul comportamento lato client: ogni componente interattivo tiene la sua logica in un
   modulo `.ts` fratello (`select-behavior.ts`, `lib/motion/reveal.ts`, …) che esporta
-  `bindX = createMotionBinding(setup, cleanup)`; lo script del file `.astro` fa solo
-  `import { bindX } … bindX()`. Tiene il markup sottile, garantisce la pulizia e rende la logica
-  testabile a unità (vitest e happy-dom).
+  `bindX = createMotionBinding(setup, cleanup)`, o `createAnimationBinding` se anima; lo script del
+  file `.astro` fa solo `import { bindX } … bindX()`. Tiene il markup sottile, garantisce la pulizia
+  e rende la logica testabile a unità (vitest e happy-dom).
 - `createMotionBinding(setup, cleanup)` è il contratto di ciclo di vita per gli effetti per
   componente con `<ClientRouter />`:
   - `setup` gira subito **e** `astro:page-load` scatta anche al caricamento iniziale, quindi su un
@@ -236,6 +238,14 @@ non ne emette nessuno. Regole per aggiungerne altri:
   - `cleanup` gira su `astro:before-swap` (osservatori e cicli rAF si smontano prima dello scambio
     del DOM, altrimenti perdono memoria da una navigazione all'altra);
   - gli ascoltatori si registrano esattamente una volta anche se lo script del componente rigira.
+- `createAnimationBinding(setup, cleanup, onReduce = cleanup)` è lo stesso contratto più la reazione
+  al cambio di `prefers-reduced-motion`: «reduce» acceso chiama `onReduce`, spento rilancia `setup`.
+- **Quale dei due.** Ciò che anima da JavaScript passa da `createAnimationBinding`. Un comportamento
+  che non è un'animazione — form, select, menu mobile, tracciamento dei link — resta su
+  `createMotionBinding`: con l'altro, accendere «reduce» lo spegnerebbe.
+- **Un `onReduce` proprio** serve dove smontare tutto è sbagliato: un'entrata a metà si porta alla
+  fine, o il contenuto resta a mezza opacità; un carosello ferma l'avanzamento automatico, ma i suoi
+  indicatori devono continuare a rispondere.
 
 ## Rivelazione allo scroll (`src/lib/motion/reveal.ts` e `src/components/ui/reveal.astro`)
 
@@ -253,22 +263,21 @@ non ne emette nessuno. Regole per aggiungerne altri:
 - **[HARD] Dentro `<ul>`, `<ol>` e `<dl>` la variante a cascata è l'unica forma ammissibile.**
   `<Reveal>` rende un `<div>`, e un `<div>` fra una lista e i suoi `<li>` rompe la semantica della
   lista: le tecnologie assistive smettono di annunciare il numero di voci.
-- Per estendere le animazioni: si costruisce su `createMotionBinding` e sulle guardie, tenendo lo
+- Per estendere le animazioni: si costruisce su `createAnimationBinding` e sulle guardie, tenendo lo
   stato iniziale del CSS dietro lo stesso gate. Nello scaffold di base non c'è nessuna libreria di
   animazione.
 
 ## Animazioni: effetti una tantum ed effetti continui
 
-- Un effetto **una tantum** (una rivelazione) è irreversibile una volta scattato: il suo ascoltatore
-  del cambio di `prefers-reduced-motion` deve solo mettere un gate sulle impostazioni *future*, e
-  non armare rivelazioni che non sono ancora avvenute. Deve però riarmarle quando «reduce» si
-  spegne a metà sessione, altrimenti il gate CSS nasconde contenuto che nessun osservatore rivelerà
-  mai.
+Tutti e due passano da `createAnimationBinding`, che al cambio di `prefers-reduced-motion` smonta e
+riaggancia. **[HARD]** «reduce» disattiva TUTTE le animazioni, comprese quelle già in corso.
+
+- Un effetto **una tantum** (una rivelazione) è irreversibile una volta scattato: con «reduce» acceso
+  si staccano gli osservatori di ciò che non è ancora avvenuto, e il CSS mostra tutto. Quando
+  «reduce» si spegne il `setup` li riarma, altrimenti il gate CSS nasconde contenuto che nessun
+  osservatore rivelerà mai.
 - Un effetto **continuo o vivo** (un pinning allo scroll, una parallasse, un ciclo rAF in esecuzione)
-  ha bisogno di un gate **bidirezionale**: l'ascoltatore smonta l'effetto in diretta se l'utente
-  accende «reduce» a metà sessione, e lo ricollega se lo spegne — non basta un gate sulle
-  impostazioni future. **[HARD]** «reduce» disattiva TUTTE le animazioni, comprese quelle già in
-  corso.
+  si smonta in diretta: il `cleanup` lo distrugge per intero, e il `setup` lo ricostruisce da zero.
 - `cleanup` deve distruggere qualunque cosa la libreria di terze parti abbia creato (osservatori,
   cicli rAF, controller di scroll): il contratto della binding garantisce che la pulizia venga
   eseguita, non che la libreria si sia smontata da sola.

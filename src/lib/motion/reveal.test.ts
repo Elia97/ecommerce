@@ -174,15 +174,16 @@ describe('teardown and re-arm', () => {
     expect(observers.length).toBeGreaterThan(0)
   })
 
-  it('ignores the change when reduced motion is turned on', async () => {
-    document.body.innerHTML = '<div id="a" data-reveal></div>'
-    withGeometry({ '#a': 0 })
+  it('disconnects both observers when the visitor turns reduced motion on', async () => {
+    document.body.innerHTML = '<div id="a" data-reveal></div><div id="b" data-reveal></div>'
+    withGeometry({ '#a': 0, '#b': 900 })
     await bind()
-    const before = observers.length
 
     reducedMotion = true
     for (const listener of mediaListeners) listener({ matches: true })
 
-    expect(observers).toHaveLength(before)
+    expect(observers).toHaveLength(2)
+    expect(primary().disconnected).toBe(true)
+    expect(fallback().disconnected).toBe(true)
   })
 })
