@@ -1,8 +1,14 @@
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+
 /** [HARD] `prefers-reduced-motion: reduce` disattiva TUTTE le animazioni: è la prima riga di
  *  ogni impostazione di animazione. */
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return true
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches
+}
+
+export function onReducedMotionChange(listener: (reduced: boolean) => void): void {
+  window.matchMedia(REDUCED_MOTION_QUERY).addEventListener('change', (event) => listener(event.matches))
 }
 
 // [HARD] 768px è il breakpoint `md` di Tailwind, dove il drawer mobile si nasconde.

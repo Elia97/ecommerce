@@ -1,6 +1,6 @@
 // È su `data-reveal-ready` che src/styles/globals.css fa la transizione; il lato markup è
 // src/components/ui/reveal.astro.
-import { createMotionBinding } from './binding'
+import { createAnimationBinding } from './binding'
 import { prefersReducedMotion } from './media-queries'
 
 let primary: IntersectionObserver | null = null
@@ -49,10 +49,4 @@ function cleanupReveals(): void {
   fallback = null
 }
 
-export const bindReveals = createMotionBinding(setupReveals, cleanupReveals)
-
-if (typeof window !== 'undefined') {
-  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
-    if (!event.matches) setupReveals()
-  })
-}
+export const bindReveals = createAnimationBinding(setupReveals, cleanupReveals)

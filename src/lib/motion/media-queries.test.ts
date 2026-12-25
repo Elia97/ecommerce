@@ -5,6 +5,7 @@ import {
   hasFinePointer,
   isDesktopViewport,
   onDesktopViewportChange,
+  onReducedMotionChange,
   prefersReducedMotion,
 } from '@/lib/motion/media-queries'
 
@@ -62,6 +63,16 @@ describe('in a browser', () => {
     const seen: boolean[] = []
 
     onDesktopViewportChange((isDesktop) => seen.push(isDesktop))
+    for (const listener of state.listeners) listener({ matches: true })
+
+    expect(seen).toEqual([true])
+  })
+
+  it('forwards a reduced motion change to the listener', () => {
+    const state = stubMatchMedia(false)
+    const seen: boolean[] = []
+
+    onReducedMotionChange((reduced) => seen.push(reduced))
     for (const listener of state.listeners) listener({ matches: true })
 
     expect(seen).toEqual([true])

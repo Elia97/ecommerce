@@ -409,8 +409,8 @@ apre il pannello della CMP, non porta a una pagina.
 ## Scorrimento morbido (quando un progetto lo aggiunge)
 
 Il template non porta nessuna libreria di scroll. Tre progetti hanno aggiunto la stessa — `lenis`, su
-`^1.3` — arrivando ognuno allo stesso wrapper attorno a `createMotionBinding` e
-`prefersReducedMotion`, che qui ci sono già. Quello che hanno dovuto scoprire:
+`^1.3` — arrivando ognuno allo stesso wrapper attorno al binding e a `prefersReducedMotion`, che qui
+ci sono già: si aggancia con `createAnimationBinding`. Quello che hanno dovuto scoprire:
 
 - **La pulizia è vuota di proposito.** L'istanza deve sopravvivere a una view transition:
   distruggerla su `astro:before-swap` lascia la pagina successiva a scorrere in modo nativo per i
@@ -421,8 +421,9 @@ Il template non porta nessuna libreria di scroll. Tre progetti hanno aggiunto la
   ciclo che continua a chiamare `raf()` su un'istanza distrutta è la perdita tipica qui, e costa il
   lavoro di un fotogramma a ogni tick per tutto il resto della sessione.
 - **[HARD] Il reduced motion deve distruggere, non saltare.** Onorare la preferenza al momento del
-  setup non basta: la media query può cambiare a pagina aperta, e l'ascoltatore deve smontare
-  l'istanza e ricostruirla al ritorno. Una libreria di scorrimento morbido che continua a girare
+  setup non basta: la media query può cambiare a pagina aperta. Siccome la pulizia è vuota,
+  l'istanza la distrugge l'`onReduce` di `createAnimationBinding`, e al ritorno la ricostruisce il
+  setup. Una libreria di scorrimento morbido che continua a girare
   sotto `prefers-reduced-motion: reduce` è un difetto di accessibilità che nessun gate qui prende.
 - Si impossessa dello scorrimento a livello globale, quindi `scroll-behavior: smooth` nel CSS e
   qualunque `scrollIntoView({ behavior: 'smooth' })` smettono di essere ciò che muove la pagina:
