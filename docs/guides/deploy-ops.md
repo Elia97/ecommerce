@@ -661,9 +661,12 @@ spedire qualcosa che la strada della release avrebbe preso.
   il pannello sa scrivere; se tocca anche altro — un componente, uno schema, un dizionario,
   un'immagine in `public/` — ferma la release come ogni altro codice. Allora il job accende l'unione
   automatica in squash; altrimenti la spegne, se c'era, perché un commit di codice arrivato dopo non
-  parta con una release già armata. La ferma ogni altro titolo: un tipo visibile, un `fix` di un
-  altro ambito, un `!`, un titolo che non è Conventional. Il primo tag resta sempre a mano: è la
-  messa online (§ Checklist per il go-live).
+  parta con una release già armata. Se la CI finisce mentre il job la chiede, GitHub rifiuta l'unione
+  automatica di una PR già pronta («Pull request is in clean status»): il job allora la unisce subito,
+  con lo stesso token, purché `main` sia ancora al commit giudicato; se è avanzato, decide il giro
+  del push nuovo. Ogni altro errore fa fallire il job. A fermare la release è
+  ogni altro titolo: un tipo visibile, un `fix` di un altro ambito, un `!`, un titolo che non è
+  Conventional. Il primo tag resta sempre a mano: è la messa online (§ Checklist per il go-live).
 - **Quando il codice ferma una release con dei contenuti, lo dice un commento sulla release PR**,
   uno solo, che ogni push su `main` aggiorna: menziona il titolare di `RELEASE_PLEASE_TOKEN` e
   nomina i commit che la fermano, compreso un `fix(content)` che porta del codice, anche quando è
