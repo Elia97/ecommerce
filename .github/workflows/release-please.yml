@@ -68,7 +68,18 @@ jobs:
           fi
           if [ "$(jq .autoMerge <<< "$verdict")" = true ]; then
             echo "Release PR #$pr carries content and nothing else that releases: auto-merge on."
-            gh pr merge "$pr" --auto --squash
+            if ! refusal=$(gh pr merge "$pr" --auto --squash 2>&1); then
+              echo "$refusal"
+              # GitHub rifiuta l'unione automatica di una PR già pronta: la CI può finire mentre gh la chiede.
+              [[ "$refusal" =~ "is in "(clean|unstable|has_hooks)" status" ]] || exit 1
+              main=$(gh api "repos/{owner}/{repo}/commits/main" --jq .sha)
+              if [ "$main" = "$GITHUB_SHA" ]; then
+                echo "Release PR #$pr is ready: merging it now."
+                gh pr merge "$pr" --squash
+              else
+                echo "main moved past $GITHUB_SHA: the run of the new push decides."
+              fi
+            fi
           elif [ "$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
             echo "Release PR #$pr now carries code: auto-merge off."
             gh pr merge "$pr" --disable-auto
