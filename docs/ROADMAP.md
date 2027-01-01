@@ -16,10 +16,15 @@
 > base che costruirebbero. La **messa online** vale **due giornate** anche partendo dal template: è
 > lì che il sito finito si prova per intero, e i difetti che ci emergono il template non li toglie.
 > Il **front-end** si conta **mezza giornata per pagina**; una pagina già fatta da rifare su un
-> design nuovo conta come nuova, fuori dalla stima già detta. Le **funzionalità con logica** si
-> stimano a giudizio, per milestone: dopo le prime 3–5 milestone chiuse il resto si riconta al ritmo
-> misurato, e la stima detta resta il tetto. Sono tutte **sforzo minimo** — le giornate
-> effettivamente maturate si consolidano a fine periodo. Si stima
+> design nuovo conta come nuova, fuori dalla stima già detta. Il **disegno** vale **una giornata più
+> 0,25 per pagina** quando il committente non porta il design, e ogni pagina si disegna prima di
+> svilupparla. Comprende due giri di correzioni, uno sulla direzione e uno sulle pagine; dal terzo si
+> conta a quarti di giornata. Con il design pronto la voce non c'è, con il solo logo resta intera,
+> con una parte delle pagine si tolgono la direzione, che è la giornata, e le pagine già disegnate.
+> Una pagina aggiunta, o rifatta quando è già sviluppata, vale allora **0,75**. Le **funzionalità con
+> logica** si stimano a giudizio, per milestone: dopo le prime 3–5 milestone chiuse il resto si
+> riconta al ritmo misurato, e la stima detta resta il tetto. Sono tutte **sforzo minimo** — le
+> giornate effettivamente maturate si consolidano a fine periodo. Si stima
 > per milestone, mai per sotto-task: sommare le stime dei sotto-task compra precisione apparente e
 > costa accuratezza vera.
 > La stima, che è un'offerta nel sistema e non un file di questo repo, è derivata dalla colonna

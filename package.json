@@ -37,7 +37,6 @@
     "check:placeholders": "officina check placeholders",
     "audit:diff": "fallow audit --coverage coverage/coverage-final.json",
     "audit:brief": "fallow review --brief",
-    "review": "fallow review --brief",
     "ci": "biome ci --error-on-warnings . && pnpm run typecheck && pnpm run check:deadcode && pnpm run check:language && pnpm run check:routes && pnpm run check:roadmap && pnpm run check:comments && pnpm run doctor && pnpm run test && pnpm run check:health",
     "doctor": "officina doctor",
     "gen": "officina gen",
