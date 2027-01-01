@@ -277,7 +277,7 @@ la CI, con `pnpm run check:links` sulla build.
   diff di un branch**, ed è quello che lancia `/metodo:pr`; legge la copertura che `pnpm test`
   scrive, e senza quel rapporto la stima dal grafo dei moduli — una funzione che nessun test tocca
   direttamente scende al 40%, e a quel punto basta una complessità di 10 per sforare la soglia CRAP.
-  `pnpm run review` non blocca ed esce sempre 0: va letto.
+  `pnpm run audit:brief` non blocca ed esce sempre 0: va letto.
 
 Il perché e il dettaglio stanno in `docs/guides/*.md` e in `docs/ARCHITECTURE.md`.
 
